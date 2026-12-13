@@ -317,6 +317,12 @@
           <b>박스 고르기 창에 조명 박스가 안 보이면</b> 그 박스는 크롬에서 직접 쓸 수 없는 방식입니다(지금 쓰는 HD512가 전용 방식일 수 있음). 그때는 표준 USB-DMX 박스(Enttec DMX USB Pro나 Open DMX 호환품)로 바꾸면 이 화면으로 바로 쓸 수 있습니다.<br>
           박스가 보이고 연결됐는데 조명이 안 켜지면 연결 방식을 바꿔 보세요.</div>
         <div class="edbox">
+          <h3 style="margin:0 0 6px;font-size:20px">박스 고르기 창이 비어 있을 때: 박스 종류 알아보기</h3>
+          <p class="note" style="margin:4px 0">조명 박스를 꽂은 채로 아래 두 버튼을 차례로 누르고, 뜨는 목록에서 조명 박스로 보이는 항목을 골라 [연결]을 누르세요. 박스 종류가 아래에 적힙니다. 이 내용을 사진으로 보내 주시면 박스에 맞춰 고칠 수 있습니다.</p>
+          <div class="row8"><button class="abtn" id="btnProbeUsb">1. USB 장치에서 찾기</button><button class="abtn" id="btnProbeHid">2. HID 장치에서 찾기</button></div>
+          <pre class="cmdprev" id="probeOut" style="display:none"></pre>
+        </div>
+        <div class="edbox">
           <h3 style="margin:0 0 6px;font-size:20px">아이패드·휴대폰 리모컨</h3>
           <p class="note" style="margin:4px 0">아이패드나 휴대폰에서 아래 주소를 열고 연결 번호를 넣으면, 그 기기로도 이 화면의 버튼을 똑같이 누를 수 있습니다. 두 기기 모두 인터넷이 되는 와이파이에 연결돼 있어야 합니다.</p>
           <p style="font-size:17px;margin:8px 0">주소 <code id="linkUrl"></code></p>
@@ -1129,6 +1135,27 @@ function drawLink(){
 /* 홈 화면에 추가했을 때 한 번 받은 화면을 기억 (인터넷이 잠깐 끊겨도 열림) */
 if(location.protocol==="https:"&&"serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}) }
 
+
+/* 박스 종류 알아보기 (USB·HID 목록) */
+const probeLines=[];
+function probeShow(t){ probeLines.push(t); const el=$("probeOut"); el.style.display="block"; el.textContent=probeLines.join("\n"); log("진단",t) }
+$("btnProbeUsb").onclick=async()=>{
+  if(!navigator.usb){ probeShow("USB: 이 브라우저에서는 USB 목록을 볼 수 없습니다"); return }
+  try{
+    const d=await navigator.usb.requestDevice({filters:[]});
+    probeShow(`USB: ${d.manufacturerName||"-"} / ${d.productName||"-"} / VID ${hex(d.vendorId)} PID ${hex(d.productId)} / class ${d.deviceClass}.${d.deviceSubclass}`);
+    try{ (d.configurations||[]).forEach(c=>c.interfaces.forEach(i=>i.alternates.forEach(a=>probeShow(`  인터페이스 ${i.interfaceNumber}: class ${a.interfaceClass}.${a.interfaceSubclass} 끝점 ${a.endpoints.map(e=>e.direction+e.endpointNumber+"/"+e.type+"/"+e.packetSize).join(", ")||"-"}`)))) }catch(e){}
+  }catch(e){ probeShow("USB: "+(e&&e.name==="NotFoundError"?"고르지 않았거나 목록이 비어 있음":String(e))) }
+};
+$("btnProbeHid").onclick=async()=>{
+  if(!navigator.hid){ probeShow("HID: 이 브라우저에서는 HID 목록을 볼 수 없습니다"); return }
+  try{
+    const ds=await navigator.hid.requestDevice({filters:[]});
+    if(!ds.length) probeShow("HID: 고르지 않았거나 목록이 비어 있음");
+    ds.forEach(d=>{ probeShow(`HID: ${d.productName||"-"} / VID ${hex(d.vendorId)} PID ${hex(d.productId)}`);
+      (d.collections||[]).forEach(c=>{ const rs=r=>r.map(x=>x.reportId+":"+x.items.map(i=>i.reportSize+"x"+i.reportCount).join("+")).join(" ")||"-"; probeShow(`  usagePage ${hex(c.usagePage)} usage ${c.usage} / 보내기 ${rs(c.outputReports)} / 받기 ${rs(c.inputReports)} / 설정 ${rs(c.featureReports)}`) }) });
+  }catch(e){ probeShow("HID: "+String(e)) }
+};
 /* 화면 꺼짐 방지, 닫기 확인 */
 async function wake(){ try{ if(navigator.wakeLock) await navigator.wakeLock.request("screen") }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") wake() });
