@@ -301,7 +301,8 @@
       <div class="pane on" id="pBox">
         <p>이 화면이 USB 조명 박스로 직접 조명 신호를 보냅니다. 다른 조명 프로그램은 필요 없습니다. <b>크롬</b>에서 열어야 합니다.</p>
         <div class="row8">
-          <button class="abtn primary" id="btnPick">조명 박스 고르기 (처음 한 번)</button>
+          <button class="abtn primary" id="btnPickHid">조명 박스 고르기 (HD512, 처음 한 번)</button>
+          <button class="abtn" id="btnPick">다른 박스 고르기 (Enttec 등)</button>
           <button class="abtn" id="btnReconnect">다시 연결</button>
           <button class="abtn" id="btnUnplug">연결 끊기</button>
         </div>
@@ -628,7 +629,7 @@ function setBox(state, detail){
   $("lost").style.display = showLost ? "flex":"none";
   if(state==="none"){ $("lostBig").textContent="조명 박스가 연결되지 않았습니다"; $("lostP").innerHTML="조명 박스의 USB 선을 꽂아 주세요. 처음 쓰는 노트북이면 관리자가 [관리자 화면 → 조명 박스]에서 한 번 골라 줘야 합니다." }
   if(state==="lost"){ $("lostBig").textContent="조명 박스와 연결이 끊겼습니다"; $("lostP").innerHTML="조명이 마지막 상태로 남았거나 꺼졌을 수 있습니다.<br>USB 선이 빠지지 않았는지 확인하세요. 다시 꽂으면 자동으로 이어집니다." }
-  const modeName={pro:"Enttec Pro 방식",raw:"일반 USB-DMX 방식"}[OUT.mode]||"";
+  const modeName={pro:"Enttec Pro 방식",raw:"일반 USB-DMX 방식",hid:"HD512 방식"}[OUT.mode]||"";
   $("boxState").innerHTML = cfg.practice ? "연습 모드라 조명 박스로 보내지 않습니다." :
     state==="ok" ? `<span class="okline">연결됨 · ${modeName}</span>` : state==="wait" ? (detail||"확인 중") : `<span class="badline">${detail||"연결 안 됨"}</span>`;
   render();
@@ -638,10 +639,50 @@ async function pickPort(){
   try{ const p=await navigator.serial.requestPort(); await openPort(p) }
   catch(e){ if(e&&e.name==="NotFoundError") toast("박스를 고르지 않았습니다. 목록에 없으면 이 박스는 크롬에서 직접 쓸 수 없는 방식입니다",5000); else log("오류",String(e)) }
 }
+/* HD512 (AVLdiy.cn) : HID 방식, 설정 보고서 2번에 512채널 값을 그대로 보냄 */
+const HD512={vendorId:0x2015,productId:0x1029};
+const isHD=d=>d&&d.vendorId===HD512.vendorId&&d.productId===HD512.productId;
+const hexs=b=>Array.from(new Uint8Array(b.buffer||b)).map(x=>x.toString(16).padStart(2,"0")).join(" ");
+async function pickHid(){
+  if(!navigator.hid){ toast("이 브라우저는 HD512 박스를 쓸 수 없습니다. 노트북 크롬으로 여세요",4000); return }
+  try{ const ds=await navigator.hid.requestDevice({filters:[HD512]}); if(!ds.length){ toast("박스를 고르지 않았습니다. 목록에 HD512가 없으면 USB 선을 확인하세요",4000); return } await openHid(ds[0]) }
+  catch(e){ log("오류",String(e)) }
+}
+async function openHid(d){
+  await closePort();
+  setBox("wait","조명 박스(HD512)에 연결하는 중");
+  try{ if(!d.opened) await d.open() }
+  catch(e){ log("오류","HD512 열기 실패: "+e); setBox("lost","조명 박스를 열지 못했습니다. grandMA2나 ForMA2가 켜져 있으면 끄고 [다시 연결]을 누르세요"); return }
+  OUT.hid=d; OUT.mode="hid";
+  log("알림",`HD512 열림 (VID ${hex(d.vendorId)} PID ${hex(d.productId)})`);
+  try{ const r=await d.receiveFeatureReport(1); log("알림","HD512 1번 보고서: "+hexs(r)) }catch(e){ log("알림","HD512 1번 보고서 읽기 안 됨: "+e) }
+  OUT.running=true; OUT.frames=0; setBox("ok"); loopHid(d);
+}
+async function loopHid(d){
+  let fails=0;
+  while(OUT.running && OUT.hid===d){
+    const t0=performance.now();
+    try{
+      const u=buildDMX();
+      await d.sendFeatureReport(2,u.slice(1,513));
+      OUT.frames++; fails=0;
+      if(OUT.frames%60===0) $("frameInfo").textContent=`보낸 신호: ${OUT.frames}번째 · HD512 방식 · 1~24번 채널 ${Array.from(u.slice(1,25)).join(" ")}`;
+    }catch(e){
+      if(++fails>=5){ log("오류","HD512로 신호 보내기 실패: "+e); OUT.running=false; setBox("lost"); break }
+    }
+    const wait=33-(performance.now()-t0); if(wait>0) await sleep(wait);
+  }
+}
+if(navigator.hid){
+  navigator.hid.addEventListener("disconnect",e=>{ if(e.device===OUT.hid){ log("알림","조명 박스(HD512)가 빠졌습니다"); OUT.running=false; OUT.hid=null; setBox("lost") } });
+  navigator.hid.addEventListener("connect",e=>{ if(isHD(e.device)){ log("알림","조명 박스(HD512)가 꽂혔습니다"); setTimeout(autoConnect,500) } });
+}
 async function autoConnect(){
+  if(ROLE==="remote") return;
   if(cfg.practice){ setBox("practice"); return }
-  if(!("serial" in navigator)){ setBox("none","크롬에서 열어야 조명 박스를 쓸 수 있습니다"); return }
   if(OUT.running) return;
+  if(navigator.hid){ try{ const hs=(await navigator.hid.getDevices()).filter(isHD); if(hs.length){ await openHid(hs[0]); return } }catch(e){} }
+  if(!("serial" in navigator)){ setBox("none","크롬에서 열어야 조명 박스를 쓸 수 있습니다"); return }
   const ports=await navigator.serial.getPorts();
   if(!ports.length){ setBox("none","아직 조명 박스를 고르지 않았습니다"); return }
   await openPort(ports[0]);
@@ -651,6 +692,7 @@ async function closePort(){
   try{ if(OUT.writer){ OUT.writer.releaseLock() } }catch(e){} OUT.writer=null;
   try{ if(OUT.port) await OUT.port.close() }catch(e){}
   OUT.port=null; OUT.mode=null;
+  try{ if(OUT.hid&&OUT.hid.opened) await OUT.hid.close() }catch(e){} OUT.hid=null;
 }
 async function openPort(p){
   await closePort();
@@ -812,7 +854,7 @@ $("btnAdminClose").onclick=()=>{
 
 /* 조명 박스 탭 */
 function fillBox(){ $("outMode").value=cfg.outMode; $("master").value=cfg.master; $("masterVal").textContent=cfg.master; $("practice").checked=!!cfg.practice; setBox(OUT.state) }
-$("btnPick").onclick=pickPort;
+$("btnPick").onclick=pickPort; $("btnPickHid").onclick=pickHid;
 $("btnReconnect").onclick=()=>{ OUT.running=false; autoConnect() };
 $("btnUnplug").onclick=async()=>{ await closePort(); setBox("none","연결을 끊었습니다") };
 $("outMode").onchange=()=>{ cfg.outMode=$("outMode").value; saveCfg(); if(OUT.port){ const p=OUT.port; openPort(p) } };
@@ -1135,27 +1177,6 @@ function drawLink(){
 /* 홈 화면에 추가했을 때 한 번 받은 화면을 기억 (인터넷이 잠깐 끊겨도 열림) */
 if(location.protocol==="https:"&&"serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}) }
 
-
-/* 박스 종류 알아보기 (USB·HID 목록) */
-const probeLines=[];
-function probeShow(t){ probeLines.push(t); const el=$("probeOut"); el.style.display="block"; el.textContent=probeLines.join("\n"); log("진단",t) }
-$("btnProbeUsb").onclick=async()=>{
-  if(!navigator.usb){ probeShow("USB: 이 브라우저에서는 USB 목록을 볼 수 없습니다"); return }
-  try{
-    const d=await navigator.usb.requestDevice({filters:[]});
-    probeShow(`USB: ${d.manufacturerName||"-"} / ${d.productName||"-"} / VID ${hex(d.vendorId)} PID ${hex(d.productId)} / class ${d.deviceClass}.${d.deviceSubclass}`);
-    try{ (d.configurations||[]).forEach(c=>c.interfaces.forEach(i=>i.alternates.forEach(a=>probeShow(`  인터페이스 ${i.interfaceNumber}: class ${a.interfaceClass}.${a.interfaceSubclass} 끝점 ${a.endpoints.map(e=>e.direction+e.endpointNumber+"/"+e.type+"/"+e.packetSize).join(", ")||"-"}`)))) }catch(e){}
-  }catch(e){ probeShow("USB: "+(e&&e.name==="NotFoundError"?"고르지 않았거나 목록이 비어 있음":String(e))) }
-};
-$("btnProbeHid").onclick=async()=>{
-  if(!navigator.hid){ probeShow("HID: 이 브라우저에서는 HID 목록을 볼 수 없습니다"); return }
-  try{
-    const ds=await navigator.hid.requestDevice({filters:[]});
-    if(!ds.length) probeShow("HID: 고르지 않았거나 목록이 비어 있음");
-    ds.forEach(d=>{ probeShow(`HID: ${d.productName||"-"} / VID ${hex(d.vendorId)} PID ${hex(d.productId)}`);
-      (d.collections||[]).forEach(c=>{ const rs=r=>r.map(x=>x.reportId+":"+x.items.map(i=>i.reportSize+"x"+i.reportCount).join("+")).join(" ")||"-"; probeShow(`  usagePage ${hex(c.usagePage)} usage ${c.usage} / 보내기 ${rs(c.outputReports)} / 받기 ${rs(c.inputReports)} / 설정 ${rs(c.featureReports)}`) }) });
-  }catch(e){ probeShow("HID: "+String(e)) }
-};
 /* 화면 꺼짐 방지, 닫기 확인 */
 async function wake(){ try{ if(navigator.wakeLock) await navigator.wakeLock.request("screen") }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") wake() });
