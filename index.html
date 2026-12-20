@@ -523,7 +523,7 @@ function st(dim,color){ return Object.assign({dim}, COLORS[color]||COLORS["흰�
 function sceneState(parts){ const s={}; [...BLS,...PARS].forEach(id=>s[id]=st(0,"흰색")); parts.forEach(([ids,dim,color])=>ids.forEach(id=>s[id]=st(dim,color))); return s }
 const G={bl:BLS, ment:[5,10], left:[6,7,8,9], right:[14,15,16], center:[11,12,13], rest:[17,18,19,20]};
 const DEFAULTS={
-  version:2,
+  version:2, typesVersion:2,
   service:"주일 예배 조명",
   practice:false, outMode:"auto", master:100,
   fixtures:[
@@ -531,8 +531,9 @@ const DEFAULTS={
     ...[[5,1],[6,11],[7,21],[8,31],[9,41],[10,51],[11,61],[12,71],[13,133],[14,143],[15,153],[16,163],[17,173],[18,183],[19,193],[20,203]].map(([id,addr])=>({id,kind:"par",addr,guess:false}))
   ],
   types:{
-    bl:{chans:[{fn:"fix",v:255,note:"스트로브(셔터)"},{fn:"dim"},{fn:"dimf"},{fn:"fix",v:0,note:"밝기 방식"},{fn:"fix",v:0,note:"제어"},{fn:"w"},{fn:"a"},{fn:"w"},{fn:"a"},{fn:"w"},{fn:"a"},{fn:"w"},{fn:"a"}]},
-    par:{chans:[{fn:"dim"},{fn:"r"},{fn:"g"},{fn:"b"},{fn:"w"},{fn:"a"},{fn:"uv"},{fn:"fix",v:0,note:"스트로브"},{fn:"fix",v:0,note:"모드"},{fn:"fix",v:0,note:"속도"}]}
+    /* 2026-12-20 HD512 USB 기록에서 grandMA2가 실제로 보낸 값을 보고 맞춤 */
+    bl:{chans:[{fn:"dim"},{fn:"w"},{fn:"w"},{fn:"w"},{fn:"w"},{fn:"fix",v:0},{fn:"fix",v:0},{fn:"fix",v:0},{fn:"fix",v:0},{fn:"fix",v:0},{fn:"fix",v:0},{fn:"fix",v:0},{fn:"fix",v:0}]},
+    par:{chans:[{fn:"fix",v:0,note:"모드(0=수동)"},{fn:"r"},{fn:"g"},{fn:"b"},{fn:"w"},{fn:"a"},{fn:"fix",v:0},{fn:"fix",v:0},{fn:"fix",v:0},{fn:"fix",v:0}]}
   },
   groups:[
     {name:"led blinder",fx:[1,2,3,4],locked:true,origin:"old"},
@@ -556,7 +557,7 @@ const DEFAULTS={
   pin:"0000", contact:"", linkCode:"", remoteOn:true
 };
 const KEY="yebae-jomyeong-standalone-v2";
-function loadCfg(){ try{ const s=localStorage.getItem(KEY); if(s) return Object.assign(clone(DEFAULTS),JSON.parse(s)) }catch(e){} return clone(DEFAULTS) }
+function loadCfg(){ try{ const s=localStorage.getItem(KEY); if(s){ const c=Object.assign(clone(DEFAULTS),JSON.parse(s)); if((c.typesVersion||1)<2){ c.types=clone(DEFAULTS.types); c.typesVersion=2 } return c } }catch(e){} return clone(DEFAULTS) }
 function saveCfg(){ if(ROLE==="remote") return; try{ localStorage.setItem(KEY,JSON.stringify(cfg)) }catch(e){ toast("설정을 저장하지 못했습니다") } }
 let cfg=loadCfg();
 
@@ -602,13 +603,14 @@ function buildDMX(){
   const u=new Uint8Array(513); const m=(cfg.master??100)/100;
   cfg.fixtures.forEach(f=>{
     const s=out[f.id]||ZERO, type=cfg.types[f.kind]; if(!type) return;
+    const noDim=!type.chans.some(c=>c.fn==="dim");
     type.chans.forEach((c,i)=>{
       const ch=Number(f.addr)+i; if(ch<1||ch>512) return;
       let v=0;
       if(c.fn==="dim") v=s.dim*2.55*m;
       else if(c.fn==="dimf"||c.fn==="none") v=0;
       else if(c.fn==="fix") v=Number(c.v)||0;
-      else v=(s[c.fn]||0)*2.55;
+      else v=(s[c.fn]||0)*2.55*(noDim?s.dim/100*m:1);
       u[ch]=Math.max(0,Math.min(255,Math.round(v)));
     });
     if(testFx===f.id) type.chans.forEach((c,i)=>{ const ch=Number(f.addr)+i; if(ch>=1&&ch<=512) u[ch]=testVals[i]||0 });
@@ -648,6 +650,26 @@ async function pickHid(){
   try{ const ds=await navigator.hid.requestDevice({filters:[HD512]}); if(!ds.length){ toast("박스를 고르지 않았습니다. 목록에 HD512가 없으면 USB 선을 확인하세요",4000); return } await openHid(ds[0]) }
   catch(e){ log("오류",String(e)) }
 }
+const HD_M1=[90,29,15,181,62,143,188];
+const HD_M2=[90,121,182,250,155,227,82];
+const HD_M3=[90,36,47,17,92,110,14];
+const HD_R2="9815286b3e036cebd7fcc74dcbabe0f0674ec2e1ef358a74e87d553e9f0e6894fdd3a2298f391f65d1ea2ee3bbcb756d8f34635ae16fd726e7730e5402e2d2818d40e1c9e6759b5fbb86f16797908a17ad06360fe42c99f522d31055dd56e7b8e0d5be025bb139112e48e79477f275285a3c14ba10642719331532da4863ff718d0a128d05e34fb4c2a8ea1f72e990d82d4ed3127e0edbc8afb04b9a5a0172e42d56b420fd04377e0e1dd1c2a16c315dbfb34dcf45240c3c311d354e2c28984a57337b755a0c47aaab2074341c75b2f1a8e559aa7e9c13ad4fd4c7acd5d0c9daa417414435f3d96d3029ab2dfafa69cc7f5ace5a416f4651a14dd96e6ef15dcdac7bdd43a5b0440136b04e6653f4b024dd8b8697a595fe62c000434c0e82ad5905d7262cc33cdf9d542c3596405ade3359ef581ac30693184464ddfcce7c0fb94aa3f6b7a790047923173876d9264b308c001c9ab2b95ea9c4f38038c5d7dc221156249a68a10ace3be72fbc354e4f540d34aacf8ba7b54fd92302b80c8b6dcef36a888f1f6a49d33315f2226dcc42d67505da7266c9f1411a6d3c32bb8f18f48755fa4de3e219c0a3195a6099967cee5ce9843a5a156bb820480660e9dd37cc6690528dcd00d2ce246a3d2ccfa455d4595980df7f837aea832e39faaf6b208f27926906f4bdcc344e8275402af025c104cca619ee0d7511da95abb624322d73";
+const u8=v=>new Uint8Array(v.buffer?v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength):v);
+async function hdGet1(d){ const r=u8(await d.receiveFeatureReport(1)); return r.length>=8&&r[0]===1?r.slice(1):r }
+/* HD512 인증: ForMA2가 박스와 주고받은 순서를 그대로 재현 (2026-12-20 USB 기록에서 확인) */
+async function hdHandshake(d){
+  let st=await hdGet1(d); log("알림","HD512 상태: "+hexs(st));
+  await d.sendFeatureReport(1,new Uint8Array(HD_M1));
+  st=await hdGet1(d); log("알림","HD512 1단계 응답: "+hexs(st));
+  const key=st[6];
+  await d.sendFeatureReport(1,new Uint8Array(HD_M2));
+  const r2=new Uint8Array(HD_R2.match(/../g).map(h=>parseInt(h,16)));
+  await d.sendFeatureReport(2,r2);
+  try{ const back=u8(await d.receiveFeatureReport(2)); log("알림","HD512 2단계 응답: "+hexs(back.slice(0,12))+" …") }catch(e){ log("알림","HD512 2단계 응답 읽기 안 됨: "+e) }
+  await d.sendFeatureReport(1,new Uint8Array(HD_M3));
+  st=await hdGet1(d); log("알림","HD512 3단계 응답: "+hexs(st));
+  return key;
+}
 async function openHid(d){
   await closePort();
   setBox("wait","조명 박스(HD512)에 연결하는 중");
@@ -655,7 +677,10 @@ async function openHid(d){
   catch(e){ log("오류","HD512 열기 실패: "+e); setBox("lost","조명 박스를 열지 못했습니다. grandMA2나 ForMA2가 켜져 있으면 끄고 [다시 연결]을 누르세요"); return }
   OUT.hid=d; OUT.mode="hid";
   log("알림",`HD512 열림 (VID ${hex(d.vendorId)} PID ${hex(d.productId)})`);
-  try{ const r=await d.receiveFeatureReport(1); log("알림","HD512 1번 보고서: "+hexs(r)) }catch(e){ log("알림","HD512 1번 보고서 읽기 안 됨: "+e) }
+  let key=0x63;
+  try{ const k=await hdHandshake(d); if(Number.isInteger(k)&&k>0&&k<255) key=k; log("알림",`HD512 인증 완료 (암호값 ${hex(key)})`) }
+  catch(e){ log("오류","HD512 인증 중 오류: "+e+" (기본 암호값으로 계속)") }
+  OUT.hdKey=key;
   OUT.running=true; OUT.frames=0; setBox("ok"); loopHid(d);
 }
 async function loopHid(d){
@@ -663,8 +688,9 @@ async function loopHid(d){
   while(OUT.running && OUT.hid===d){
     const t0=performance.now();
     try{
-      const u=buildDMX();
-      await d.sendFeatureReport(2,u.slice(1,513));
+      const u=buildDMX(), k=OUT.hdKey||0x63, out=new Uint8Array(512);
+      for(let i=0;i<512;i++) out[i]=u[i+1]^k;
+      await d.sendFeatureReport(2,out);
       OUT.frames++; fails=0;
       if(OUT.frames%60===0) $("frameInfo").textContent=`보낸 신호: ${OUT.frames}번째 · HD512 방식 · 1~24번 채널 ${Array.from(u.slice(1,25)).join(" ")}`;
     }catch(e){
