@@ -320,7 +320,7 @@
         <div class="edbox">
           <h3 style="margin:0 0 6px;font-size:20px">박스 고르기 창이 비어 있을 때: 박스 종류 알아보기</h3>
           <p class="note" style="margin:4px 0">조명 박스를 꽂은 채로 아래 두 버튼을 차례로 누르고, 뜨는 목록에서 조명 박스로 보이는 항목을 골라 [연결]을 누르세요. 박스 종류가 아래에 적힙니다. 이 내용을 사진으로 보내 주시면 박스에 맞춰 고칠 수 있습니다.</p>
-          <div class="row8"><button class="abtn" id="btnProbeUsb">1. USB 장치에서 찾기</button><button class="abtn" id="btnProbeHid">2. HID 장치에서 찾기</button></div>
+          <div class="row8"><button class="abtn" id="btnReplay">시험: grandMA2가 보냈던 "ALL W" 신호 그대로 15초 보내기</button><button class="abtn" id="btnProbeUsb">1. USB 장치에서 찾기</button><button class="abtn" id="btnProbeHid">2. HID 장치에서 찾기</button></div>
           <pre class="cmdprev" id="probeOut" style="display:none"></pre>
         </div>
         <div class="edbox">
@@ -683,14 +683,16 @@ async function openHid(d){
   OUT.hdKey=key;
   OUT.running=true; OUT.frames=0; setBox("ok"); loopHid(d);
 }
+const HD_ALLW="639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363636363639c9c9c9c6363636363636363639c9c9c9c6363636363636363639c9c9c9c6363636363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363639c9c9c9c6363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363";
 async function loopHid(d){
   /* grandMA2+ForMA2처럼: 값이 바뀔 때만 보내고(최대 초당 20번), 바뀌지 않으면 2초마다 한 번만 */
   let fails=0, last=null, lastT=0;
   while(OUT.running && OUT.hid===d){
     const t0=performance.now();
     try{
-      const u=buildDMX(), k=OUT.hdKey||0x63, out=new Uint8Array(512);
+      const u=buildDMX(), k=OUT.hdKey||0x63; let out=new Uint8Array(512);
       for(let i=0;i<512;i++) out[i]=u[i+1]^k;
+      if(OUT.replayUntil>Date.now()) out=new Uint8Array(HD_ALLW.match(/../g).map(h=>parseInt(h,16)));
       let same=!!last; if(same) for(let i=0;i<512;i++) if(last[i]!==out[i]){ same=false; break }
       if(!same || t0-lastT>2000){
         await d.sendFeatureReport(2,out); last=out; lastT=t0;
