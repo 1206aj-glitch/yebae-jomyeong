@@ -684,19 +684,23 @@ async function openHid(d){
   OUT.running=true; OUT.frames=0; setBox("ok"); loopHid(d);
 }
 async function loopHid(d){
-  let fails=0;
+  /* grandMA2+ForMA2처럼: 값이 바뀔 때만 보내고(최대 초당 20번), 바뀌지 않으면 2초마다 한 번만 */
+  let fails=0, last=null, lastT=0;
   while(OUT.running && OUT.hid===d){
     const t0=performance.now();
     try{
       const u=buildDMX(), k=OUT.hdKey||0x63, out=new Uint8Array(512);
       for(let i=0;i<512;i++) out[i]=u[i+1]^k;
-      await d.sendFeatureReport(2,out);
-      OUT.frames++; fails=0;
-      if(OUT.frames%60===0) $("frameInfo").textContent=`보낸 신호: ${OUT.frames}번째 · HD512 방식 · 1~24번 채널 ${Array.from(u.slice(1,25)).join(" ")}`;
+      let same=!!last; if(same) for(let i=0;i<512;i++) if(last[i]!==out[i]){ same=false; break }
+      if(!same || t0-lastT>2000){
+        await d.sendFeatureReport(2,out); last=out; lastT=t0;
+        OUT.frames++; fails=0;
+        if(OUT.frames%20===0) $("frameInfo").textContent=`보낸 신호: ${OUT.frames}번째 · HD512 방식 · 1~24번 채널 ${Array.from(u.slice(1,25)).join(" ")}`;
+      }
     }catch(e){
       if(++fails>=5){ log("오류","HD512로 신호 보내기 실패: "+e); OUT.running=false; setBox("lost"); break }
     }
-    const wait=33-(performance.now()-t0); if(wait>0) await sleep(wait);
+    const wait=50-(performance.now()-t0); await sleep(wait>0?wait:5);
   }
 }
 if(navigator.hid){
