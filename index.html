@@ -441,6 +441,12 @@
         </div>
         <h3 style="font-size:18px;margin:18px 0 4px">채널 시험</h3>
         <p class="note">조명 하나를 골라 채널마다 직접 값을 올려 봅니다. 시험하는 동안 그 조명은 장면 대신 이 값으로 나갑니다.</p>
+        <div class="edbox">
+          <h3 style="margin:0 0 6px;font-size:20px">블라인더 색 찾기 (자동 시험)</h3>
+          <p class="note" style="margin:4px 0">1번 블라인더만 켜고 나머지는 모두 끕니다. 화면이 켜 주는 대로 조명을 보고, 보이는 색을 누르면 다음으로 넘어갑니다. 끝나면 나오는 결과를 사진으로 보내 주세요. 번쩍일 수 있으니 예배 중에는 쓰지 마세요.</p>
+          <div class="row8"><button class="abtn primary" id="wzStart">색 찾기 시작</button><button class="abtn" id="wzStop" style="display:none">그만하기</button></div>
+          <div id="wzBody"></div>
+        </div>
         <div class="row8"><select id="tFx" style="width:auto"></select><button class="abtn primary" id="tStart">시험 시작</button><button class="abtn" id="tStop">시험 끝내기</button></div>
         <div id="tSliders"></div>
       </div>
@@ -575,7 +581,7 @@ let out={};            // 지금 나가는 값 (fixtureId -> state)
 let fadeJob=null;      // {from,to,t0,dur}
 let prog={};           // 세부 편집 값 (fixtureId -> 부분 state)
 let houseOn=false;
-let testFx=null, testVals=[];
+let testFx=null, testVals=[], wz=null;
 cfg.fixtures.forEach(f=>out[f.id]=clone(ZERO));
 
 function sceneObj(i){ return i==="D"?cfg.dark:cfg.scenes[i] }
@@ -603,7 +609,7 @@ setInterval(()=>{
 function buildDMX(){
   const u=new Uint8Array(513); const m=(cfg.master??100)/100;
   cfg.fixtures.forEach(f=>{
-    const s=out[f.id]||ZERO, type=cfg.types[f.kind]; if(!type) return;
+    const s=(wz&&testFx!==null)?ZERO:(out[f.id]||ZERO), type=cfg.types[f.kind]; if(!type) return;
     const noDim=!type.chans.some(c=>c.fn==="dim");
     type.chans.forEach((c,i)=>{
       const ch=Number(f.addr)+i; if(ch<1||ch>512) return;
@@ -894,6 +900,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
 function openAdmin(){ drawLink(); fillBox(); fillScenes(); drawDetail(); drawGroups(); drawFix(); fillEtc(); openModal("adminModal") }
 $("btnAdminClose").onclick=()=>{
   if(Object.keys(prog).length && confirm("세부 편집 값이 아직 남아 있습니다. 지금 비울까요?\n(취소를 누르면 그대로 두고 닫습니다)")) clearProg();
+  if(wz) wzEnd(false);
   if(testFx!==null){ testFx=null; drawFix() }
   closeModal("adminModal"); render();
 };
@@ -1048,8 +1055,33 @@ function drawTest(){
   w.innerHTML=`<p class="note">${f.id}번 시험 중 · 주소 ${f.addr}~${f.addr+t.chans.length-1}</p>`;
   t.chans.forEach((c,i)=>{ const d=document.createElement("div"); d.className="row8"; d.innerHTML=`<span style="width:150px">${i+1}번 (주소 ${f.addr+i}) <span class="note">${FN[c.fn]}</span></span><input type="range" min="0" max="255" value="${testVals[i]||0}" style="flex:1"><b style="width:44px;text-align:right">${testVals[i]||0}</b>`; const r=d.querySelector("input"), b=d.querySelector("b"); r.oninput=()=>{ testVals[i]=Number(r.value); b.textContent=r.value }; w.appendChild(d) });
 }
-$("tStart").onclick=()=>{ testFx=Number($("tFx").value); const f=cfg.fixtures.find(x=>x.id===testFx); testVals=new Array(cfg.types[f.kind].chans.length).fill(0); log("시험",`${testFx}번 채널 시험 시작`); drawTest() };
-$("tStop").onclick=()=>{ testFx=null; drawTest(); log("시험","채널 시험 끝") };
+$("tStart").onclick=()=>{ if(wz) wzEnd(false); testFx=Number($("tFx").value); const f=cfg.fixtures.find(x=>x.id===testFx); testVals=new Array(cfg.types[f.kind].chans.length).fill(0); log("시험",`${testFx}번 채널 시험 시작`); drawTest() };
+$("tStop").onclick=()=>{ if(wz) wzEnd(false); testFx=null; drawTest(); log("시험","채널 시험 끝") };
+
+/* 블라인더 색 찾기: 앞 3개는 grandMA2가 실제로 보낸 값 그대로, 그다음은 이 화면의 색, 끝은 채널 하나씩 */
+const WZ_STEPS=[["MA blue",[204,0,255,255,0]],["MA brown",[204,164,106,0,41]],["MA green",[163,23,255,23,77]],
+  ["MA brown 최대밝기",[255,164,106,0,41]],["이 화면 흰색",[255,255,255,255,255]],["이 화면 호박",[255,255,115,0,51]],["이 화면 주황",[255,255,102,0,0]],
+  ["1번만",[204]], ...Array.from({length:12},(_,i)=>{ const v=new Array(13).fill(0); v[0]=204; v[i+1]=204; return [`1번+${i+2}번`,v] })];
+const WZ_ANS=["안 켜짐","빨강","초록","파랑","하늘","흰색","주황·노랑","보라·분홍","번쩍임·색 바뀜"];
+let wzLast=[], wzT=null;
+function wzShow(){
+  clearTimeout(wzT); testVals=new Array(13).fill(0);           // 사이마다 잠깐 끔
+  const [n,v]=WZ_STEPS[wz.i];
+  wzT=setTimeout(()=>{ if(wz) testVals=[...v,...new Array(13)].slice(0,13).map(x=>x||0) },700);
+  $("wzBody").innerHTML=`<p style="font-size:22px;margin:12px 0 8px"><b>${wz.i+1} / ${WZ_STEPS.length}</b> 지금 1번 블라인더가 어떻게 보이나요?</p><div class="row8" id="wzAns"></div><div class="row8"><button class="abtn" id="wzAgain">다시 켜 보기</button>${wz.i?'<button class="abtn" id="wzBack">앞으로 돌아가기</button>':""}</div>`;
+  WZ_ANS.forEach(a=>{ const b=document.createElement("button"); b.className="abtn"; b.style.cssText="font-size:19px;padding:14px 18px"; b.textContent=a;
+    b.onclick=()=>{ wz.r[wz.i]=a; if(++wz.i>=WZ_STEPS.length) wzEnd(true); else wzShow() }; $("wzAns").appendChild(b) });
+  $("wzAgain").onclick=wzShow; if(wz.i) $("wzBack").onclick=()=>{ wz.i--; wzShow() };
+}
+function wzEnd(done){
+  clearTimeout(wzT); const r=wz?wz.r:[]; wz=null; testFx=null; $("wzStart").style.display=""; $("wzStop").style.display="none";
+  if(!r.length){ $("wzBody").innerHTML=""; return }
+  const lines=r.map((a,i)=>`${i+1}. ${WZ_STEPS[i][0]}: ${a}`);
+  $("wzBody").innerHTML=`<p style="font-size:19px;margin:12px 0 4px"><b>${done?"끝났습니다. 이 화면을 사진으로 보내 주세요.":"여기까지의 결과"}</b></p><pre class="cmdprev" style="columns:2">${esc(lines.join("\n"))}</pre>`;
+  log("시험","블라인더 색 찾기: "+lines.join(" / "));
+}
+$("wzStart").onclick=()=>{ if(!canPlay()){ toast("조명 박스가 연결돼 있어야 합니다"); return } testFx=1; wz={i:0,r:[]}; $("wzStart").style.display="none"; $("wzStop").style.display=""; drawTest(); wzShow() };
+$("wzStop").onclick=()=>wzEnd(false);
 
 /* 기록·기타 */
 $("btnCopy").onclick=async()=>{ const t=logHeader()+logLines.join("\n"); try{ await navigator.clipboard.writeText(t); toast("기록을 복사했습니다") }catch(e){ prompt("전체 선택해 복사하세요",t) } };
