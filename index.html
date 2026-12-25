@@ -174,6 +174,7 @@
   .chtbl select,.chtbl input{padding:6px 8px;font-size:15px}
   .okline{color:var(--ok)} .badline{color:var(--warn)}
   .edbar{position:sticky;top:0;z-index:3;background:var(--steel-deep);border:1px solid var(--steel);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+  .app{grid-template-columns:minmax(0,1fr)} .order{min-width:0} .seq{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));min-width:0} .seq .scene{min-width:0;overflow-wrap:anywhere;min-height:92px}
   .linkchip{font-size:15px;padding:6px 11px;border-radius:999px;border:1px solid var(--steel);color:var(--steel);white-space:nowrap;display:none}
   .codebig{font-size:40px;letter-spacing:.18em;color:var(--amber);font-weight:bold}
   #pairCode{font-size:36px;letter-spacing:.3em;text-align:center;padding:12px}
@@ -181,7 +182,7 @@
   button,.scene,.bottom button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   @media (max-width:1100px){ .top{flex-wrap:wrap;gap:8px} .top .title{flex:1} .status{order:3;flex-basis:100%;font-size:16px} .app{grid-template-rows:auto auto auto auto} .lost{top:110px} }
-  @media (max-width:640px){ .now .name{font-size:44px} #btnNext .l2{font-size:38px} .now,#btnNext{min-height:170px;padding:16px 18px} .scene{flex:1 1 45%;min-height:84px;font-size:20px} .scene.darkscene{flex:1 1 100%} .order{flex-direction:column} .sep{display:none} .bottom button{font-size:18px} .top .title{font-size:16px} #btnDim{display:none} }
+  @media (max-width:640px){ .seq{grid-template-columns:1fr 1fr} .now .name{font-size:44px} #btnNext .l2{font-size:38px} .now,#btnNext{min-height:170px;padding:16px 18px} .scene{flex:1 1 45%;min-height:84px;font-size:20px} .scene.darkscene{flex:1 1 100%} .order{flex-direction:column} .sep{display:none} .bottom button{font-size:18px} .top .title{font-size:16px} #btnDim{display:none} }
 </style>
 </head>
 <body>
@@ -823,25 +824,34 @@ function canPlay(){ return ROLE==="remote" ? !!(LINK.ok && LINK.state && LINK.st
 function goScene(i,opts={}){
   if(!canPlay()){ toast("조명 박스가 연결되지 않아 장면을 바꿀 수 없습니다"); return }
   if(!opts.force && Date.now()<busyUntil){ toast("장면이 바뀌는 중입니다. 잠시만 기다리세요"); return }
-  if(i===cur && !opts.force){ toast("이미 이 장면입니다"); return }
+  if(i===cur && !opts.force){ sceneOff(); return }
   const prev=cur; if(!opts.isBack && prev!==-1) history.push(prev); if(history.length>20) history.shift();
   cur=i; houseOn=false; chgNo++;
   const sec=Number(sceneObj(i).fade)||0; fadeTo(sec);
   log(cfg.practice?"연습":"장면", `${prev===-1?"시작":sceneObj(prev).name} → ${sceneObj(i).name} (${sec}초)`);
   startBusy(sec, prev===-1?"":sceneObj(prev).name, sceneObj(i).name);
 }
+/* 켜진 장면을 한 번 더 누르면 끈다. 끈 장면은 history에 남아서 [다음]과 [되돌리기]가 자리를 잃지 않는다 */
+function sceneOff(){
+  const s=sceneObj(cur), sec=Math.max(0.8,Number(s.fade)||0);
+  history.push(cur); if(history.length>20) history.shift();
+  cur=-1; houseOn=false; chgNo++; fadeTo(sec);
+  log(cfg.practice?"연습":"장면",`${s.name} 끄기 (${sec}초)`);
+  startBusy(sec,s.name,"꺼짐"); $("nowSub").textContent=`${s.name} 조명을 끄는 중입니다`;
+}
 function startBusy(sec,from,to){
+  sec=Math.max(0.8,sec);   // 두 번 눌려 바로 꺼지지 않게
   busyUntil=Date.now()+sec*1000; busySec=sec; busyFrom=from; busyTo=to;
   const box=$("nowBox"), bar=$("progBar");
   box.style.setProperty("--fade",sec+"s"); box.classList.add("dimstart"); void box.offsetWidth; box.classList.remove("dimstart");
   box.classList.add("busy"); $("nowSub").textContent= from?`${from} → ${to}(으)로 바뀌는 중`:`${to}(으)로 바뀌는 중`;
   bar.style.transition="none"; bar.style.width="0%"; void bar.offsetWidth; bar.style.transition=`width ${sec}s linear`; bar.style.width="100%";
   clearTimeout(busyTimer); render();
-  busyTimer=setTimeout(()=>{ busyUntil=0; box.classList.remove("busy"); $("nowSub").textContent=cfg.practice?"연습 모드: 실제 조명은 바뀌지 않았습니다":"지금 켜진 조명"; render() }, sec*1000);
+  busyTimer=setTimeout(()=>{ busyUntil=0; box.classList.remove("busy"); $("nowSub").textContent=cur===-1?"장면을 누르면 다시 켜집니다":(cfg.practice?"연습 모드: 실제 조명은 바뀌지 않았습니다":"지금 켜진 조명"); render() }, sec*1000);
 }
 function nextIndex(){
   const n=cfg.scenes.length; if(!n) return -1;
-  if(cur===-1) return 0;
+  if(cur===-1){ const p=[...history].reverse().find(h=>h!=="D"); return p===undefined?0:(p+1<n?p+1:-1) }
   if(cur==="D"){ const p=[...history].reverse().find(h=>h!=="D"); return p===undefined?0:Math.min(p+1,n-1) }
   return cur+1<n?cur+1:-1;
 }
@@ -854,21 +864,21 @@ function render(){
   cfg.scenes.forEach((s,i)=>{
     const b=document.createElement("button");
     b.className="scene"+(i===cur?" current":"")+(i===nx?" next":"");
-    b.innerHTML=`<span class="no">${i+1}</span><span>${esc(s.name)}</span><span class="tag">${i===cur?"지금 켜짐":(i===nx?"다음":"")}</span>`;
+    b.innerHTML=`<span class="no">${i+1}</span><span>${esc(s.name)}</span><span class="tag">${i===cur?"켜짐 · 누르면 꺼짐":(i===nx?"다음":"")}</span>`;
     b.disabled=lock&&i!==cur; b.onclick=()=>act("go",{i}); seq.appendChild(b);
   });
   const dw=$("darkWrap"); dw.innerHTML="";
   if(cfg.dark&&cfg.dark.on!==false){
     const b=document.createElement("button");
     b.className="scene darkscene"+(cur==="D"?" current":"");
-    b.innerHTML=`<span class="no">&nbsp;</span><span>${esc(cfg.dark.name)}</span><span class="tag">${cur==="D"?"지금 켜짐":"순서와 별도, 1초 꾹"}</span>`;
-    b.disabled=lock&&cur!=="D"; hold(b,1000,()=>act("go",{i:"D"}),"어두워지는 버튼은 1초 동안 꾹 누르세요"); dw.appendChild(b);
+    b.innerHTML=`<span class="no">&nbsp;</span><span>${esc(cfg.dark.name)}</span><span class="tag">${cur==="D"?"켜짐 · 1초 꾹 누르면 꺼짐":"순서와 별도, 1초 꾹"}</span>`;
+    b.disabled=lock&&cur!=="D"; hold(b,1000,()=>act("go",{i:"D"}),"이 버튼은 1초 동안 꾹 누르세요"); dw.appendChild(b);
   }
-  $("nowName").textContent= cur===-1?"시작 전":sceneObj(cur).name;
+  $("nowName").textContent= cur===-1?(history.length?"꺼짐":"시작 전"):sceneObj(cur).name;
   $("nowBox").classList.toggle("idle",cur===-1);
   const nb=$("btnNext");
-  if(nx===-1){ $("nextName").textContent=cur===-1?"-":"마지막 순서입니다"; $("nextHint").innerHTML="더 넘길 순서가 없습니다"; nb.disabled=true }
-  else { $("nextName").textContent=cfg.scenes[nx].name; $("nextHint").innerHTML=(cur===-1?"이 장면으로 시작하기":"다음 순서로 넘기기")+icon("next"); nb.disabled=lock }
+  if(nx===-1){ $("nextName").textContent=cfg.scenes.length?"마지막 순서입니다":"-"; $("nextHint").innerHTML="더 넘길 순서가 없습니다"; nb.disabled=true }
+  else { $("nextName").textContent=cfg.scenes[nx].name; $("nextHint").innerHTML=(cur===-1&&!history.length?"이 장면으로 시작하기":"다음 순서로 넘기기")+icon("next"); nb.disabled=lock }
   const back=history.length?history[history.length-1]:null;
   $("backSub").textContent= back===null?"돌아갈 장면 없음":`${sceneObj(back).name}(으)로 돌아가기`;
   $("btnBack").disabled= back===null||!canPlay();
