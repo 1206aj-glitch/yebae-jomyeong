@@ -173,6 +173,7 @@
   .chtbl th{color:var(--sub);font-weight:normal;font-size:13px}
   .chtbl select,.chtbl input{padding:6px 8px;font-size:15px}
   .okline{color:var(--ok)} .badline{color:var(--warn)}
+  .edbar{position:sticky;top:0;z-index:3;background:var(--steel-deep);border:1px solid var(--steel);border-radius:12px;padding:12px 14px;margin-bottom:12px}
   .linkchip{font-size:15px;padding:6px 11px;border-radius:999px;border:1px solid var(--steel);color:var(--steel);white-space:nowrap;display:none}
   .codebig{font-size:40px;letter-spacing:.18em;color:var(--amber);font-weight:bold}
   #pairCode{font-size:36px;letter-spacing:.3em;text-align:center;padding:12px}
@@ -343,12 +344,12 @@
           <div><label>예배 이름 (위쪽에 표시)</label><input id="sName"></div>
           <div></div>
         </div>
-        <p class="note">장면의 조명 값은 [세부 편집] 탭에서 정합니다. 여기서는 이름, 순서, 바뀌는 시간만 정합니다. 처음 들어 있는 장면 값은 임시 값입니다.</p>
+        <p class="note">[조명 편집]을 누르면 그 장면이 실제로 켜지고 밝기와 색을 바꿀 수 있습니다. 이름, 시간, 순서는 고치면 바로 저장됩니다. 예배 중에는 쓰지 마세요.</p>
         <table class="stbl">
-          <thead><tr><th style="width:8%">순서</th><th>장면 이름</th><th style="width:16%">바뀌는 시간(초)</th><th style="width:22%"></th></tr></thead>
+          <thead><tr><th style="width:8%">순서</th><th>장면 이름</th><th style="width:13%">바뀌는 시간(초)</th><th style="width:46%"></th></tr></thead>
           <tbody id="sceneRows"></tbody>
         </table>
-        <div class="row8"><button class="abtn" id="btnAddScene">장면 추가</button></div>
+        <div class="row8"><button class="abtn" id="btnAddScene">새 장면 만들기</button><button class="abtn" id="btnDarkLight">영상·암전 조명 편집</button></div>
         <h3 style="font-size:18px;margin:18px 0 4px">순서 밖 장면 · 영상·암전 (1초 꾹 눌러야 들어감)</h3>
         <div class="grid4" style="grid-template-columns:2fr 1fr 1fr">
           <div><label>이름</label><input id="dName"></div>
@@ -362,13 +363,18 @@
           <div><label>[예배 끝내기] 꺼지는 시간(초)</label><input id="eFade" type="number" step="0.5" min="0"></div>
           <div></div>
         </div>
-        <div class="row8"><button class="abtn primary" id="btnSaveScenes">장면 설정 저장</button></div>
+        <div class="row8"><button class="abtn primary" id="btnSaveScenes">예배 이름·고정 버튼 저장</button></div>
       </div>
 
       <!-- 세부 편집 -->
       <div class="pane" id="pDetail">
         <div class="warnbox">편집하는 값은 <b>바로 실제 조명에 나타납니다</b>. 다 했으면 [장면에 저장] 또는 [편집 비우기]로 마무리하세요. 예배 중에는 쓰지 마세요.</div>
-        <div class="row8">
+        <div class="edbar" id="edBar" style="display:none">
+          <div class="row8" style="margin:0"><b style="font-size:21px;flex:1" id="edTitle"></b>
+            <button class="abtn primary" id="edSave" style="font-size:18px;padding:12px 20px">저장하고 끝내기</button><button class="abtn" id="edCancel" style="font-size:18px;padding:12px 20px">취소</button></div>
+          <p class="note" style="margin:6px 0 0">1. 아래에서 조명이나 그룹을 고르고 &nbsp; 2. 밝기와 색을 바꾼 뒤 &nbsp; 3. [저장하고 끝내기]를 누르세요.</p>
+        </div>
+        <div class="row8" id="dLoadRow">
           <select id="dLoad" style="width:auto;min-width:220px"></select>
           <button class="abtn" id="btnLoadScene">이 장면 켜고 편집하기</button>
           <span class="note" id="editingOf"></span>
@@ -387,7 +393,7 @@
           </div>
         </div>
         <div class="edbox">
-          <label>색 <span class="note">블라인더는 흰색·호박색만 낼 수 있어서, 파랑·초록 같은 색은 LED 파에만 나타납니다.</span></label>
+          <label>색 <span class="note">블라인더 색은 아직 맞추는 중이라 고른 색과 다르게 나올 수 있습니다.</span></label>
           <div class="row8" id="dColors"></div>
           <div class="grid4" style="grid-template-columns:repeat(6,1fr)">
             <div><label>빨강 <b id="v_r">100</b></label><input type="range" data-c="r" min="0" max="100" value="100"></div>
@@ -398,7 +404,7 @@
             <div><label>자외선 <b id="v_uv">0</b></label><input type="range" data-c="uv" min="0" max="100" value="0"></div>
           </div>
         </div>
-        <div class="edbox">
+        <div class="edbox" id="dFinish">
           <label>마무리</label>
           <div class="row8">
             <select id="dScene" style="width:auto;min-width:200px"></select>
@@ -434,7 +440,7 @@
         <p class="note">LED 파 주소는 grandMA2 패치 화면 사진에서 확인한 값, 블라인더 주소는 비어 있는 주소 구간으로 추정한 값(?)입니다. 조명기 뒤 화면에 적힌 주소와 다르면 여기서 고치세요.</p>
         <div class="fxgrid" id="fxAddr" style="grid-template-columns:repeat(10,1fr)"></div>
         <h3 style="font-size:18px;margin:18px 0 4px">채널 구성</h3>
-        <p class="note">조명 종류마다 채널이 무슨 기능인지 정합니다. 처음 값은 추정입니다(블라인더: Elation 설명서 13채널 모드, LED 파: 흔한 10채널 구성). 아래 [채널 시험]으로 하나씩 올려 보며 맞추세요.</p>
+        <p class="note">조명 종류마다 채널이 무슨 기능인지 정합니다. 처음 값은 추정입니다(블라인더: Elation 설명서 13채널 모드, LED 파: grandMA2 신호 기록으로 확인한 10채널 구성). 아래 [채널 시험]으로 하나씩 올려 보며 맞추세요.</p>
         <div class="grid2">
           <div><label>블라인더 (13채널)</label><table class="chtbl"><thead><tr><th>채널</th><th>기능</th><th>고정값</th></tr></thead><tbody id="mapBl"></tbody></table></div>
           <div><label>LED 파 (10채널)</label><table class="chtbl"><thead><tr><th>채널</th><th>기능</th><th>고정값</th></tr></thead><tbody id="mapPar"></tbody></table></div>
@@ -899,6 +905,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
 });
 function openAdmin(){ drawLink(); fillBox(); fillScenes(); drawDetail(); drawGroups(); drawFix(); fillEtc(); openModal("adminModal") }
 $("btnAdminClose").onclick=()=>{
+  if(edit!==null){ if(Object.keys(prog).length && !confirm("장면을 아직 저장하지 않았습니다. 바꾼 내용을 버리고 닫을까요?")) return; prog={}; $("progWarn").style.display="none"; setEdit(null); fadeTo(0.3) }
   if(Object.keys(prog).length && confirm("세부 편집 값이 아직 남아 있습니다. 지금 비울까요?\n(취소를 누르면 그대로 두고 닫습니다)")) clearProg();
   if(wz) wzEnd(false);
   if(testFx!==null){ testFx=null; drawFix() }
@@ -918,7 +925,7 @@ $("practice").onchange=async()=>{ cfg.practice=$("practice").checked; saveCfg();
 /* 장면 설정 탭 */
 let sDraft=null;
 function fillScenes(){
-  sDraft={scenes:clone(cfg.scenes)};
+  sDraft={scenes:clone(cfg.scenes).map((x,i)=>Object.assign(x,{_o:i}))};
   $("sName").value=cfg.service; $("dName").value=cfg.dark.name; $("dFade").value=cfg.dark.fade; $("dOn").value=cfg.dark.on===false?"0":"1";
   $("hGroup").innerHTML=cfg.groups.map(g=>`<option ${g.name===cfg.house.group?"selected":""}>${esc(g.name)}</option>`).join("");
   $("hLevel").value=cfg.house.level; $("eFade").value=cfg.endFade;
@@ -929,21 +936,47 @@ function drawSceneRows(){
   sDraft.scenes.forEach((s,i)=>{
     const tr=document.createElement("tr");
     tr.innerHTML=`<td>${i+1}</td><td><input data-k="name" data-i="${i}" value="${esc(s.name)}"></td><td><input data-k="fade" data-i="${i}" type="number" min="0" step="0.5" value="${esc(s.fade)}"></td>
-      <td><div class="row8" style="margin:0"><button class="abtn" data-up="${i}">위로</button><button class="abtn" data-copy="${i}">복사</button><button class="abtn" data-del="${i}">빼기</button></div></td>`;
+      <td><div class="row8" style="margin:0"><button class="abtn primary" data-light="${i}">조명 편집</button><button class="abtn" data-up="${i}">위로</button><button class="abtn" data-down="${i}">아래로</button><button class="abtn" data-copy="${i}">복사</button><button class="abtn" data-del="${i}">빼기</button></div></td>`;
     tb.appendChild(tr);
   });
-  tb.querySelectorAll("[data-k]").forEach(el=>el.oninput=()=>{ const s=sDraft.scenes[el.dataset.i]; s[el.dataset.k]= el.dataset.k==="fade"?Number(el.value):el.value });
-  tb.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.up); if(i<1) return; const a=sDraft.scenes; [a[i-1],a[i]]=[a[i],a[i-1]]; drawSceneRows() });
-  tb.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{ const s=clone(sDraft.scenes[b.dataset.copy]); s.name+=" 복사"; sDraft.scenes.splice(Number(b.dataset.copy)+1,0,s); drawSceneRows() });
-  tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ if(sDraft.scenes.length<=1) return; if(!confirm(`"${sDraft.scenes[b.dataset.del].name}" 장면을 뺄까요? 조명 값도 함께 지워집니다.`)) return; sDraft.scenes.splice(Number(b.dataset.del),1); drawSceneRows() });
+  tb.querySelectorAll("[data-k]").forEach(el=>el.oninput=()=>{ const s=sDraft.scenes[el.dataset.i]; s[el.dataset.k]= el.dataset.k==="fade"?Math.max(0,Number(el.value)||0):el.value; });
+  tb.querySelectorAll("[data-k]").forEach(el=>el.onchange=()=>commitScenes());
+  tb.querySelectorAll("[data-light]").forEach(b=>b.onclick=()=>startEdit(Number(b.dataset.light)));
+  tb.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.down), a=sDraft.scenes; if(i>=a.length-1) return; [a[i+1],a[i]]=[a[i],a[i+1]]; commitScenes(); drawSceneRows() });
+  tb.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.up); if(i<1) return; const a=sDraft.scenes; [a[i-1],a[i]]=[a[i],a[i-1]]; commitScenes(); drawSceneRows() });
+  tb.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{ const s=clone(sDraft.scenes[b.dataset.copy]); s.name+=" 복사"; delete s._o; sDraft.scenes.splice(Number(b.dataset.copy)+1,0,s); commitScenes(); drawSceneRows() });
+  tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ if(sDraft.scenes.length<=1) return; if(!confirm(`"${sDraft.scenes[b.dataset.del].name}" 장면을 뺄까요? 조명 값도 함께 지워집니다.`)) return; sDraft.scenes.splice(Number(b.dataset.del),1); commitScenes(); drawSceneRows() });
 }
-$("btnAddScene").onclick=()=>{ sDraft.scenes.push({name:"새 장면",fade:3,state:sceneState([[PARS,50,"흰색"]])}); drawSceneRows() };
+$("btnAddScene").onclick=()=>{ sDraft.scenes.push({name:"새 장면",fade:3,state:sceneState([[PARS,50,"흰색"]])}); commitScenes(); drawSceneRows(); startEdit(sDraft.scenes.length-1) };
+/* 장면 목록은 고치는 즉시 저장. 순서가 바뀌어도 지금 켜진 장면을 놓치지 않게 번호를 옮겨 준다 */
+function commitScenes(){
+  const at=o=>o==="D"||o===-1?o:sDraft.scenes.findIndex(x=>x._o===o);
+  cur=at(cur); history=history.map(at).filter(x=>x!==-1);
+  if(edit!==null) edit=at(edit);
+  sDraft.scenes.forEach((x,i)=>{ x.name=String(x.name).trim()||"이름 없음"; x._o=i });
+  cfg.scenes=clone(sDraft.scenes).map(x=>{ delete x._o; return x });
+  saveCfg(); render(); drawDetail();
+}
+let edit=null;   // 조명을 편집 중인 장면 번호
+function showTab(id){ document.querySelector(`#tabs [data-pane="${id}"]`).click(); const p=$(id); p.scrollTop=0; if(p.parentElement) p.parentElement.scrollTop=0 }
+function setEdit(i){ edit=i; const on=i!==null; $("edBar").style.display=on?"":"none"; $("dLoadRow").style.display=on?"none":""; $("dFinish").style.display=on?"none":""; if(on) $("edTitle").textContent=`"${sceneObj(i).name}" 장면 편집 중` }
+function startEdit(i){
+  commitScenes(); prog={}; $("progWarn").style.display="none"; sel.clear();
+  if(canPlay()) goScene(i,{force:true}); else { cur=i; houseOn=false; fadeTo(0); render() }
+  setEdit(i); showTab("pDetail"); drawDetail();
+}
+function endEdit(){ prog={}; $("progWarn").style.display="none"; setEdit(null); fadeTo(0.3); fillScenes(); showTab("pScenes"); drawDetail() }
+$("btnDarkLight").onclick=()=>startEdit("D");
+$("edSave").onclick=()=>{
+  const s=sceneObj(edit); if(!s) return endEdit();
+  Object.keys(prog).forEach(id=>{ s.state[id]=Object.assign({},ZERO,s.state[id]||{},prog[id]) });
+  saveCfg(); log("편집",`"${s.name}" 장면 저장`); toast(`"${s.name}" 장면을 저장했습니다`); endEdit();
+};
+$("edCancel").onclick=()=>{ if(Object.keys(prog).length && !confirm("바꾼 내용을 버리고 원래대로 돌아갈까요?")) return; endEdit() };
 $("btnSaveScenes").onclick=()=>{
-  const changedLen=sDraft.scenes.length!==cfg.scenes.length;
-  cfg.scenes=sDraft.scenes; cfg.service=$("sName").value.trim()||"예배 조명";
+  commitScenes(); cfg.service=$("sName").value.trim()||"예배 조명";
   cfg.dark.name=$("dName").value.trim()||"영상·암전"; cfg.dark.fade=Number($("dFade").value)||0; cfg.dark.on=$("dOn").value==="1";
   cfg.house={group:$("hGroup").value, level:Math.max(0,Math.min(100,Number($("hLevel").value)||100))}; cfg.endFade=Number($("eFade").value)||0;
-  if(changedLen){ cur=-1; history=[] }
   saveCfg(); render(); drawDetail(); toast("장면 설정을 저장했습니다");
 };
 
@@ -966,7 +999,7 @@ function drawPreview(){
   const pv=$("pv"); if(!pv) return;
   if(pv.children.length!==cfg.fixtures.length){ pv.innerHTML=""; cfg.fixtures.forEach(f=>{ const b=document.createElement("button"); b.type="button"; b.dataset.id=f.id; b.onclick=()=>{ sel.has(f.id)?sel.delete(f.id):sel.add(f.id); drawDetail() }; pv.appendChild(b) }) }
   [...pv.children].forEach(b=>{ const id=Number(b.dataset.id), f=cfg.fixtures.find(x=>x.id===id), s=out[id]||ZERO;
-    const bg= f.kind==="bl"?blSwatch(s):swatch(s,s.dim);
+    const bg=swatch(s,s.dim);
     const m=bg.match(/\d+/g).map(Number), L=(0.299*m[0]+0.587*m[1]+0.114*m[2]);
     b.style.background=bg; b.style.color= L>150?"#15121F":"#F3EEE6"; b.classList.toggle("sel",sel.has(id));
     b.innerHTML=`${id}<small>${f.kind==="bl"?"블라인더":"LED 파"} ${Math.round(s.dim)}%</small>` });
