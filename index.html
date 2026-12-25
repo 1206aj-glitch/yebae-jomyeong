@@ -190,14 +190,14 @@
   .now .name{font-size:30px;margin:0;line-height:1.2} .now .sub{font-size:16px;min-height:22px}
   #btnNext .l2{font-size:30px;line-height:1.2} #btnNext .l3{font-size:15px;margin-top:2px}
   .order{min-height:0}
-  .seq{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));grid-auto-rows:minmax(212px,1fr);gap:8px;overflow-y:auto}
+  .seq{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));grid-auto-rows:minmax(248px,1fr);gap:8px;overflow-y:auto}
   .fd{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:9px 4px 5px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel)}
   .fd.on{border-color:var(--amber);background:linear-gradient(180deg,rgba(242,179,86,.06),rgba(242,179,86,.22))}
   .fd.next{border-color:var(--steel);border-style:dashed}
-  .fd .nm{font-size:17px;font-weight:bold;line-height:1.15;min-height:39px;display:flex;align-items:center;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+  .fd .nm{font-size:17px;font-weight:bold;line-height:1.15;min-height:36px;display:flex;align-items:center;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
   .fd .nm.long{font-size:13.5px;letter-spacing:-.02em}
   .fd .pc{font-size:16px;color:var(--sub);font-variant-numeric:tabular-nums} .fd.on .pc{color:var(--amber);font-weight:bold}
-  .fd .tr{position:relative;flex:1;width:100%;min-height:70px;cursor:ns-resize;touch-action:none}
+  .fd .tr{position:relative;flex:1;width:100%;min-height:64px;cursor:ns-resize;touch-action:none}
   .fd .tr::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:14px;margin-left:-7px;border-radius:7px;background:#0F0D17;border:1px solid var(--line)}
   .fd .fl{position:absolute;left:50%;bottom:1px;width:12px;margin-left:-6px;border-radius:6px;background:#5B5470;height:0}
   .fd.on .fl{background:linear-gradient(0deg,var(--amber-deep),var(--amber))}
@@ -206,9 +206,11 @@
   .fd.on .kn{background:var(--amber)} .fd .tr:focus-visible{outline:3px solid var(--text);outline-offset:2px;border-radius:8px}
   .fd .sw1{width:100%;min-height:50px;font-size:18px;font-weight:bold;border-radius:9px;padding:4px}
   .fd.on .sw1{background:var(--amber);border-color:var(--amber);color:#15121F}
+  .fd .sw2{width:100%;min-height:42px;font-size:15px;border-radius:9px;padding:2px;white-space:nowrap;color:#C6D6EC;border-color:var(--steel);background:transparent}
+  .fd .kn{transition:bottom .25s} .fd .fl{transition:height .25s} .fd.drag .kn,.fd.drag .fl{transition:none}
   .fd.off-line{opacity:.4}
   .scene.darkscene{flex:0 0 128px;min-height:0}
-  @media (max-width:1100px){ .app{grid-template-rows:auto auto auto auto} .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .now,#btnNext{min-height:84px} .seq{grid-auto-rows:264px;overflow:visible} }
+  @media (max-width:1100px){ .app{grid-template-rows:auto auto auto auto} .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .now,#btnNext{min-height:84px} .seq{grid-auto-rows:312px;overflow:visible} }
   @media (max-width:640px){ .stage{grid-template-columns:1fr} .now .name,#btnNext .l2{font-size:26px} .now,#btnNext{min-height:76px;padding:10px 16px} .seq{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .scene.darkscene{min-height:72px;flex:1} }
 </style>
 </head>
@@ -270,7 +272,7 @@
           <tr><td>객석이 갑자기 어두워졌어요</td><td>아래 <b>[객석등 켜기]</b>를 누르세요. 다시 누르면 꺼집니다.</td></tr>
           <tr><td>장면을 잘못 눌렀어요</td><td>켜진 장면의 <b>[끄기]</b>를 누르거나, <b>[되돌리기]</b>를 눌러 바로 전 상태로 돌아가세요.</td></tr>
           <tr><td>버튼이 회색이라 안 눌려요</td><td>위쪽에 "조명 박스 연결 안 됨"이 보이는지 확인하고 아래 줄을 보세요.</td></tr>
-          <tr><td>조명이 너무 밝거나 어두워요</td><td>그 장면의 <b>세로 바</b>를 잡고 위아래로 움직이세요. 맞춘 밝기는 그대로 기억됩니다.</td></tr>
+          <tr><td>조명이 너무 밝거나 어두워요</td><td>그 장면의 <b>세로 바</b>를 잡고 위아래로 움직이세요. 맞춘 밝기는 그대로 기억됩니다. <b>[⇄ 30%]</b>처럼 적힌 버튼을 누르면 적힌 밝기로 바뀌고, 다시 누르면 돌아옵니다.</td></tr>
           <tr><td>"조명 박스 연결 안 됨"이 떠요</td><td>조명 박스의 USB 선이 노트북에 꽂혀 있는지 확인하고 다시 꽂으세요. 자동으로 이어집니다. 안 되면 <b>[다시 연결]</b>을 누르세요.</td></tr>
           <tr><td>이 화면을 닫아 버렸어요</td><td>바탕화면의 <b>예배 조명</b> 바로가기를 다시 누르세요. 화면이 닫혀 있는 동안에는 조명 신호가 멈춥니다.</td></tr>
           <tr><td>노트북이 멈췄어요</td><td>관리자에게 연락하세요. 전원 버튼을 길게 눌러 다시 켠 뒤 바로가기를 누르면 돌아옵니다.</td></tr>
@@ -374,7 +376,7 @@
         </div>
         <p class="note">[조명 편집]을 누르면 그 장면이 실제로 켜지고 밝기와 색을 바꿀 수 있습니다. 이름, 밝기, 시간, 순서는 고치면 바로 저장됩니다. 예배 중에는 쓰지 마세요.</p>
         <table class="stbl">
-          <thead><tr><th style="width:8%">순서</th><th>장면 이름</th><th style="width:11%">켤 때 밝기(%)</th><th style="width:11%">켜지는 시간(초)</th><th style="width:43%"></th></tr></thead>
+          <thead><tr><th style="width:8%">순서</th><th>장면 이름</th><th style="width:9%">밝기(%)</th><th style="width:9%">바꿀 밝기 ⇄(%)</th><th style="width:10%">켜지는 시간(초)</th><th style="width:43%"></th></tr></thead>
           <tbody id="sceneRows"></tbody>
         </table>
         <div class="row8"><button class="abtn" id="btnAddScene">새 장면 만들기</button><button class="abtn" id="btnDarkLight">영상·암전 조명 편집</button></div>
@@ -604,7 +606,7 @@ function upgradeCfg(raw){
 function newId(){ return "s"+Date.now().toString(36)+Math.random().toString(36).slice(2,7) }
 function tidy(c){
   const seen=new Set(["D"]);
-  c.scenes.forEach(x=>{ if(!x.id||seen.has(x.id)) x.id=newId(); seen.add(x.id); const v=Number(x.level??100); x.level=Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):100; if(!x.state) x.state={} });
+  c.scenes.forEach(x=>{ if(!x.id||seen.has(x.id)) x.id=newId(); seen.add(x.id); const v=Number(x.level??100); x.level=Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):100; const w=Number(x.alt??30); x.alt=Number.isFinite(w)?Math.max(0,Math.min(100,Math.round(w))):30; if(!x.state) x.state={} });
   return c;
 }
 function loadCfg(){
@@ -630,10 +632,10 @@ let testFx=null, testVals=[], wz=null;
 cfg.fixtures.forEach(f=>out[f.id]=clone(ZERO));
 /* 장면마다 따로 켜지고 꺼진다. on = 켜 둔 장면 id들, P[id] = 0(꺼짐)~1(다 켜짐) 진행값 */
 let on=[], hist=[], pos=null, beforeDark=null, houseOn=false, edit=null;
-let P={}, dirty=true;
+let P={}, SW={}, dirty=true;   // SW[id] = 밝기 1↔2로 바뀌는 중인 값
 function sceneObj(id){ return id==="D"?cfg.dark:cfg.scenes.find(x=>x.id===id) }
 function ramp(id,to,sec){ const p=P[id]||(P[id]={v:0,from:0,to:0,t0:0,dur:0}); if(p.to===to&&p.dur) return; p.from=p.v; p.to=to; p.t0=performance.now(); p.dur=Math.max(0,sec)*1000; if(!p.dur) p.v=to; dirty=true }
-function levelOf(id){ return id==="D"||id===edit?1:(sceneObj(id)?.level??100)/100 }
+function levelOf(id){ if(id==="D"||id===edit) return 1; const w=SW[id]; return (w?w.v:(sceneObj(id)?.level??100))/100 }
 /* 겹치는 조명: 밝기는 더하되 가장 밝은 장면을 넘지 않는다(장면이 바뀔 때 중간에 어두워지지 않음). 색은 밝기 비율로 섞는다 */
 function mix(){
   const src=[];
@@ -650,6 +652,7 @@ function mix(){
 setInterval(()=>{
   const now=performance.now(); let moving=false;
   Object.keys(P).forEach(id=>{ const p=P[id]; if(p.dur){ const k=Math.min(1,(now-p.t0)/p.dur); p.v=p.from+(p.to-p.from)*k; moving=true; if(k>=1){ p.v=p.to; p.dur=0 } } else if(p.v<=0&&p.to<=0) delete P[id] });
+  Object.keys(SW).forEach(id=>{ const w=SW[id], k=Math.min(1,(now-w.t0)/w.dur); moving=true; w.v=w.from+(w.to-w.from)*k; if(k>=1) delete SW[id] });
   if(!moving&&!dirty) return; dirty=false; mix();
   if($("adminModal").style.display==="flex") drawPreview();
 },25);
@@ -865,7 +868,15 @@ function toggle(id){
   log(cfg.practice?"연습":"장면",`${nameOf(id)} ${was?"끄기":"켜기"} (${id==="D"?100:sceneObj(id).level}%, ${sec}초)`);
   render();
 }
-function setLevel(id,v){ const s=cfg.scenes.find(x=>x.id===id); v=Math.round(Number(v)); if(!s||!Number.isFinite(v)) return; s.level=Math.max(0,Math.min(100,v)); dirty=true; clearTimeout(setLevel._t); setLevel._t=setTimeout(saveCfg,400); drawBoard(); if(ROLE==="host") queueBroadcast() }
+function setLevel(id,v){ const s=cfg.scenes.find(x=>x.id===id); v=Math.round(Number(v)); if(!s||!Number.isFinite(v)) return; s.level=Math.max(0,Math.min(100,v)); delete SW[id]; dirty=true; clearTimeout(setLevel._t); setLevel._t=setTimeout(saveCfg,400); drawBoard(); if(ROLE==="host") queueBroadcast() }
+/* 두 밝기 사이를 오간다: level = 지금 밝기, alt = 바꿀 밝기. 꺼져 있으면 켤 때 밝기만 바뀐다 */
+function swapLevel(id){
+  if(!canPlay()) return toast(NOBOX);
+  const s=cfg.scenes.find(x=>x.id===id); if(!s) return; const k="swap"+id; if(k===tapId&&Date.now()-tapAt<350) return; tapId=k; tapAt=Date.now();
+  const from=SW[id]?SW[id].v:s.level; [s.level,s.alt]=[s.alt,s.level];
+  if(on.includes(id)) SW[id]={from,v:from,to:s.level,t0:performance.now(),dur:Math.max(300,fadeSec(id)*1000)};
+  dirty=true; saveCfg(); log("장면",`${s.name} 밝기 ${s.alt}% → ${s.level}%`); render();
+}
 function nextId(){ const n=cfg.scenes, i=n.findIndex(x=>x.id===pos); return pos===null||i<0?(n[0]?.id??null):(n[i+1]?.id??null) }
 
 /* ================= 봉사자 화면 ================= */
@@ -877,8 +888,9 @@ function drawBoard(){
     cfg.scenes.forEach(x=>{
       const el=document.createElement("div"); el.className="fd"; el.dataset.id=x.id;
       const longest=Math.max(...String(x.name).split(/\s+/).map(w=>[...w].reduce((a,c)=>a+(c.charCodeAt(0)>255?1.7:1),0)));
-      el.innerHTML=`<div class="nm${longest>5?" long":""}">${esc(x.name)}</div><div class="pc"></div><div class="tr" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(x.name)} 밝기"><i class="fl"></i><i class="kn"></i></div><button class="sw1"></button>`;
+      el.innerHTML=`<div class="nm${longest>5?" long":""}">${esc(x.name)}</div><div class="pc"></div><div class="tr" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(x.name)} 밝기"><i class="fl"></i><i class="kn"></i></div><button class="sw2"></button><button class="sw1"></button>`;
       el.querySelector(".sw1").onclick=()=>act("toggle",{s:x.id});
+      el.querySelector(".sw2").onclick=()=>act("swap",{s:x.id});
       const tr=el.querySelector(".tr"); let y0=0,v0=0,h=1;
       const cur=()=>cfg.scenes.find(q=>q.id===x.id)?.level??0;
       tr.addEventListener("pointerdown",e=>{ if(!canPlay()){ toast(NOBOX); return } dragId=x.id; y0=e.clientY; v0=cur(); h=Math.max(40,tr.clientHeight-26); try{ tr.setPointerCapture(e.pointerId) }catch(_){} e.preventDefault(); tr.focus({preventScroll:true}) });
@@ -895,6 +907,7 @@ function drawBoard(){
     el.classList.toggle("on",lit); el.classList.toggle("next",!lit&&x.id===nx); el.classList.toggle("off-line",!ok);
     el.querySelector(".pc").textContent=v+"%"; el.querySelector(".fl").style.height=`calc((100% - 26px) * ${v/100} + 13px)`; el.querySelector(".kn").style.bottom=`calc((100% - 26px) * ${v/100} + 13px)`;
     const tr=el.querySelector(".tr"); tr.setAttribute("aria-valuenow",v); const b=el.querySelector(".sw1"); b.textContent=lit?"끄기":"켜기"; b.setAttribute("aria-pressed",lit); b.disabled=!ok;
+    el.classList.toggle("drag",dragId===x.id); const c=el.querySelector(".sw2"); c.innerHTML=`⇄ ${x.alt}%`; c.setAttribute("aria-label",`${x.name} 밝기를 ${x.alt}%로 바꾸기`); c.disabled=!ok;
   });
 }
 /* 한 줄에 들어가면 한 줄로(바가 길어짐), 아니면 줄 수를 고르게 나눈다 */
@@ -942,6 +955,7 @@ function hold(btn,ms,fn,hint){
 const ACTS={
   toggle:a=>{ const id=a&&a.s; if(typeof id==="string"&&sceneObj(id)) toggle(id); else toast("없는 장면입니다") },
   level:a=>{ if(canPlay()&&a) setLevel(a.s,a.v) },
+  swap:a=>{ if(a) swapLevel(a.s) },
   next:()=>{ if(!canPlay()) return toast(NOBOX); const id=nextId(); if(id===null) return toast("더 넘길 순서가 없습니다"); if(Date.now()-tapAt<500) return; tapAt=Date.now(); tapId=null; remember(); setOn([id],fadeSec(id)); pos=id; beforeDark=null; log("장면",`다음 → ${nameOf(id)}`); render() },
   back:()=>{ if(!canPlay()) return toast(NOBOX); const h=hist.pop(); if(!h) return toast("돌아갈 상태가 없습니다"); setOn(h.on,1.5); if(h.house!==houseOn) setHouse(h.house); pos=h.pos; beforeDark=h.beforeDark; log("버튼","되돌리기"); render() },
   house:()=>{ if(!canPlay()) return toast(NOBOX); remember(); setHouse(!houseOn); log("버튼",houseOn?"객석등 켜기":"객석등 끄기"); render() },
@@ -1002,11 +1016,11 @@ function drawSceneRows(){
   const tb=$("sceneRows"); tb.innerHTML="";
   sDraft.scenes.forEach((s,i)=>{
     const tr=document.createElement("tr");
-    tr.innerHTML=`<td>${i+1}</td><td><input data-k="name" data-i="${i}" value="${esc(s.name)}"></td><td><input data-k="level" data-i="${i}" type="number" min="0" max="100" step="5" value="${esc(s.level)}"></td><td><input data-k="fade" data-i="${i}" type="number" min="0" step="0.5" value="${esc(s.fade)}"></td>
+    tr.innerHTML=`<td>${i+1}</td><td><input data-k="name" data-i="${i}" value="${esc(s.name)}"></td><td><input data-k="level" data-i="${i}" type="number" min="0" max="100" step="5" value="${esc(s.level)}"></td><td><input data-k="alt" data-i="${i}" type="number" min="0" max="100" step="5" value="${esc(s.alt)}"></td><td><input data-k="fade" data-i="${i}" type="number" min="0" step="0.5" value="${esc(s.fade)}"></td>
       <td><div class="row8" style="margin:0"><button class="abtn primary" data-light="${i}">조명 편집</button><button class="abtn" data-up="${i}">위로</button><button class="abtn" data-down="${i}">아래로</button><button class="abtn" data-copy="${i}">복사</button><button class="abtn" data-del="${i}">빼기</button></div></td>`;
     tb.appendChild(tr);
   });
-  tb.querySelectorAll("[data-k]").forEach(el=>el.oninput=()=>{ const s=sDraft.scenes[el.dataset.i]; s[el.dataset.k]= el.dataset.k==="name"?el.value:Math.max(0,Math.min(el.dataset.k==="level"?100:600,Number(el.value)||0)); });
+  tb.querySelectorAll("[data-k]").forEach(el=>el.oninput=()=>{ const s=sDraft.scenes[el.dataset.i]; s[el.dataset.k]= el.dataset.k==="name"?el.value:Math.max(0,Math.min(el.dataset.k==="fade"?600:100,Number(el.value)||0)); });
   tb.querySelectorAll("[data-k]").forEach(el=>el.onchange=()=>commitScenes());
   tb.querySelectorAll("[data-light]").forEach(b=>b.onclick=()=>startEdit(sDraft.scenes[Number(b.dataset.light)].id));
   tb.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.down), a=sDraft.scenes; if(i>=a.length-1) return; [a[i+1],a[i]]=[a[i],a[i+1]]; commitScenes(); drawSceneRows() });
@@ -1014,7 +1028,7 @@ function drawSceneRows(){
   tb.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{ const s=clone(sDraft.scenes[b.dataset.copy]); s.name+=" 복사"; s.id=newId(); sDraft.scenes.splice(Number(b.dataset.copy)+1,0,s); commitScenes(); drawSceneRows() });
   tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ if(sDraft.scenes.length<=1) return; if(!confirm(`"${sDraft.scenes[b.dataset.del].name}" 장면을 뺄까요? 조명 값도 함께 지워집니다.`)) return; sDraft.scenes.splice(Number(b.dataset.del),1); commitScenes(); drawSceneRows() });
 }
-$("btnAddScene").onclick=()=>{ sDraft.scenes.push({id:newId(),level:100,name:"새 장면",fade:3,state:sceneState([[PARS,50,"흰색"]])}); commitScenes(); drawSceneRows(); startEdit(sDraft.scenes[sDraft.scenes.length-1].id) };
+$("btnAddScene").onclick=()=>{ sDraft.scenes.push({id:newId(),level:100,alt:30,name:"새 장면",fade:3,state:sceneState([[PARS,50,"흰색"]])}); commitScenes(); drawSceneRows(); startEdit(sDraft.scenes[sDraft.scenes.length-1].id) };
 /* 장면 목록은 고치는 즉시 저장 */
 function commitScenes(){
   sDraft.scenes.forEach(x=>{ x.name=String(x.name).trim()||"이름 없음" });
@@ -1193,7 +1207,7 @@ function fmtCode(c){ return c?String(c).slice(0,3)+" "+String(c).slice(3):"-----
 let bcTimer=null;
 function queueBroadcast(){ if(!LINK.conns.size) return; clearTimeout(bcTimer); bcTimer=setTimeout(broadcast,40) }
 function snapshot(){
-  return {t:"state", v:2, svc:cfg.service||"", scenes:cfg.scenes.map(x=>({id:x.id,name:String(x.name),level:x.level})), dark:{name:String(cfg.dark.name), on:cfg.dark.on!==false},
+  return {t:"state", v:2, svc:cfg.service||"", scenes:cfg.scenes.map(x=>({id:x.id,name:String(x.name),level:x.level,alt:x.alt})), dark:{name:String(cfg.dark.name), on:cfg.dark.on!==false},
     on, pos, back:hist.length?hist[hist.length-1].on:null, house:houseOn, play:canPlay(), box:OUT.state, practice:!!cfg.practice, contact:cfg.contact||""};
 }
 function broadcast(){ const s=snapshot(); LINK.conns.forEach(c=>{ try{ c.open&&c.send(s) }catch(e){} }) }
@@ -1228,7 +1242,7 @@ function onRemoteMsg(c,d){
   if(!d||typeof d!=="object") return;
   if(d.t==="hello"){ try{ c.send(snapshot()) }catch(e){} return }
   if(d.t!=="act"||!Object.prototype.hasOwnProperty.call(ACTS,d.a)) return;
-  const label={toggle:"장면 켜기·끄기",next:"다음",back:"되돌리기",house:"객석등",end:"예배 끝내기"}[d.a];
+  const label={toggle:"장면 켜기·끄기",swap:"밝기 바꾸기",next:"다음",back:"되돌리기",house:"객석등",end:"예배 끝내기"}[d.a];
   if(d.a==="level"){ ACTS.level(d); return }   // 밝기 바: 끄는 동안 여러 번 오므로 기록하지 않음
   log("리모컨",`리모컨에서 [${label}]`);
   actSink=[]; try{ ACTS[d.a](d) }catch(e){ log("오류",String(e)) }
@@ -1274,7 +1288,7 @@ function onHostMsg(d){
   cfg.service=String(s.svc||""); cfg.contact=String(s.contact||""); cfg.practice=!!s.practice;
   if(s.v!==2){ LINK.state.play=false; toast("노트북과 이 기기의 버전이 다릅니다. 두 기기 모두 화면을 새로 고치세요",6000); render(); drawLink(); return }
   const held=dragId!==null||Date.now()-dragEnd<700, old={}; if(held) cfg.scenes.forEach(x=>old[x.id]=x.level);   // 바를 잡고 있는 동안은 손의 값을 따른다
-  cfg.scenes=(Array.isArray(s.scenes)?s.scenes:[]).slice(0,60).filter(x=>x&&typeof x.id==="string").map(x=>({id:x.id,name:String(x.name),level:old[x.id]??Math.max(0,Math.min(100,Number(x.level)||0))}));
+  cfg.scenes=(Array.isArray(s.scenes)?s.scenes:[]).slice(0,60).filter(x=>x&&typeof x.id==="string").map(x=>({id:x.id,name:String(x.name),level:old[x.id]??Math.max(0,Math.min(100,Number(x.level)||0)),alt:Math.max(0,Math.min(100,Number(x.alt)||0))}));
   cfg.dark={name:String(s.dark&&s.dark.name||"영상·암전"), on:!!(s.dark&&s.dark.on)};
   const ids=l=>(Array.isArray(l)?l:[]).filter(x=>sceneObj(x));
   on=ids(s.on); pos=typeof s.pos==="string"?s.pos:null; hist=Array.isArray(s.back)?[{on:ids(s.back)}]:[]; houseOn=!!s.house;
