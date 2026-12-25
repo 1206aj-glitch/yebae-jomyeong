@@ -183,6 +183,33 @@
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   @media (max-width:1100px){ .top{flex-wrap:wrap;gap:8px} .top .title{flex:1} .status{order:3;flex-basis:100%;font-size:16px} .app{grid-template-rows:auto auto auto auto} .lost{top:110px} }
   @media (max-width:640px){ .seq{grid-template-columns:1fr 1fr} .now .name{font-size:44px} #btnNext .l2{font-size:38px} .now,#btnNext{min-height:170px;padding:16px 18px} .scene{flex:1 1 45%;min-height:84px;font-size:20px} .scene.darkscene{flex:1 1 100%} .order{flex-direction:column} .sep{display:none} .bottom button{font-size:18px} .top .title{font-size:16px} #btnDim{display:none} }
+  /* 밝기 바 */
+  .app{grid-template-rows:56px auto minmax(0,1fr) auto}
+  .stage{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+  .now,#btnNext{min-height:0;padding:12px 20px;border-radius:14px}
+  .now .name{font-size:30px;margin:0;line-height:1.2} .now .sub{font-size:16px;min-height:22px}
+  #btnNext .l2{font-size:30px;line-height:1.2} #btnNext .l3{font-size:15px;margin-top:2px}
+  .order{min-height:0}
+  .seq{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));grid-auto-rows:minmax(212px,1fr);gap:8px;overflow-y:auto}
+  .fd{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:9px 4px 5px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel)}
+  .fd.on{border-color:var(--amber);background:linear-gradient(180deg,rgba(242,179,86,.06),rgba(242,179,86,.22))}
+  .fd.next{border-color:var(--steel);border-style:dashed}
+  .fd .nm{font-size:17px;font-weight:bold;line-height:1.15;min-height:39px;display:flex;align-items:center;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+  .fd .nm.long{font-size:13.5px;letter-spacing:-.02em}
+  .fd .pc{font-size:16px;color:var(--sub);font-variant-numeric:tabular-nums} .fd.on .pc{color:var(--amber);font-weight:bold}
+  .fd .tr{position:relative;flex:1;width:100%;min-height:70px;cursor:ns-resize;touch-action:none}
+  .fd .tr::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:14px;margin-left:-7px;border-radius:7px;background:#0F0D17;border:1px solid var(--line)}
+  .fd .fl{position:absolute;left:50%;bottom:1px;width:12px;margin-left:-6px;border-radius:6px;background:#5B5470;height:0}
+  .fd.on .fl{background:linear-gradient(0deg,var(--amber-deep),var(--amber))}
+  .fd .kn{position:absolute;left:50%;width:min(56px,88%);height:26px;transform:translate(-50%,50%);border-radius:8px;background:#D9D2E6;border:2px solid #15121F;box-shadow:inset 0 0 0 100px rgba(0,0,0,0)}
+  .fd .kn::after{content:"";position:absolute;left:20%;right:20%;top:50%;height:2px;margin-top:-1px;background:#15121F}
+  .fd.on .kn{background:var(--amber)} .fd .tr:focus-visible{outline:3px solid var(--text);outline-offset:2px;border-radius:8px}
+  .fd .sw1{width:100%;min-height:50px;font-size:18px;font-weight:bold;border-radius:9px;padding:4px}
+  .fd.on .sw1{background:var(--amber);border-color:var(--amber);color:#15121F}
+  .fd.off-line{opacity:.4}
+  .scene.darkscene{flex:0 0 128px;min-height:0}
+  @media (max-width:1100px){ .app{grid-template-rows:auto auto auto auto} .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .now,#btnNext{min-height:84px} .seq{grid-auto-rows:264px;overflow:visible} }
+  @media (max-width:640px){ .stage{grid-template-columns:1fr} .now .name,#btnNext .l2{font-size:26px} .now,#btnNext{min-height:76px;padding:10px 16px} .seq{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .scene.darkscene{min-height:72px;flex:1} }
 </style>
 </head>
 <body>
@@ -198,8 +225,7 @@
   <div class="stage">
     <div class="now idle" id="nowBox">
       <div class="name" id="nowName">시작 전</div>
-      <div class="sub" id="nowSub">아직 켠 장면이 없습니다. [예배 전]부터 시작하세요.</div>
-      <div class="prog"><i id="progBar"></i></div>
+      <div class="sub" id="nowSub">장면 아래 [켜기]를 누르면 켜집니다.</div>
     </div>
     <button id="btnNext" aria-label="다음 순서로 넘기기"><span class="l2" id="nextName">-</span><span class="l3" id="nextHint">다음 순서로 넘기기</span></button>
   </div>
@@ -219,7 +245,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="progwarn" id="progWarn">관리자 세부 편집 값이 남아 있습니다. 관리자 화면 → 세부 편집에서 [편집 비우기]를 누르세요.</div>
+<div class="progwarn" id="progWarn">장면 편집 중입니다. [저장하고 끝내기]를 눌러야 저장됩니다.</div>
 
 <div class="lost" id="lost">
   <div class="box">
@@ -241,9 +267,10 @@
       <table>
         <thead><tr><th style="width:34%">이럴 때</th><th>이렇게 하세요</th></tr></thead>
         <tbody>
-          <tr><td>객석이 갑자기 어두워졌어요</td><td>아래 <b>[객석등 켜기]</b>를 누르세요. 그다음 <b>[되돌리기]</b>로 원래 장면으로 돌아갈 수 있습니다.</td></tr>
-          <tr><td>장면을 잘못 눌렀어요</td><td><b>[되돌리기]</b>를 한 번 누르면 바로 전 장면으로 돌아갑니다.</td></tr>
-          <tr><td>버튼이 회색이라 안 눌려요</td><td>장면이 바뀌는 중(진행 막대가 보일 때)이면 몇 초 기다리세요. "조명 박스 연결 안 됨"이 보이면 아래 줄을 보세요.</td></tr>
+          <tr><td>객석이 갑자기 어두워졌어요</td><td>아래 <b>[객석등 켜기]</b>를 누르세요. 다시 누르면 꺼집니다.</td></tr>
+          <tr><td>장면을 잘못 눌렀어요</td><td>켜진 장면의 <b>[끄기]</b>를 누르거나, <b>[되돌리기]</b>를 눌러 바로 전 상태로 돌아가세요.</td></tr>
+          <tr><td>버튼이 회색이라 안 눌려요</td><td>위쪽에 "조명 박스 연결 안 됨"이 보이는지 확인하고 아래 줄을 보세요.</td></tr>
+          <tr><td>조명이 너무 밝거나 어두워요</td><td>그 장면의 <b>세로 바</b>를 잡고 위아래로 움직이세요. 맞춘 밝기는 그대로 기억됩니다.</td></tr>
           <tr><td>"조명 박스 연결 안 됨"이 떠요</td><td>조명 박스의 USB 선이 노트북에 꽂혀 있는지 확인하고 다시 꽂으세요. 자동으로 이어집니다. 안 되면 <b>[다시 연결]</b>을 누르세요.</td></tr>
           <tr><td>이 화면을 닫아 버렸어요</td><td>바탕화면의 <b>예배 조명</b> 바로가기를 다시 누르세요. 화면이 닫혀 있는 동안에는 조명 신호가 멈춥니다.</td></tr>
           <tr><td>노트북이 멈췄어요</td><td>관리자에게 연락하세요. 전원 버튼을 길게 눌러 다시 켠 뒤 바로가기를 누르면 돌아옵니다.</td></tr>
@@ -345,9 +372,9 @@
           <div><label>예배 이름 (위쪽에 표시)</label><input id="sName"></div>
           <div></div>
         </div>
-        <p class="note">[조명 편집]을 누르면 그 장면이 실제로 켜지고 밝기와 색을 바꿀 수 있습니다. 이름, 시간, 순서는 고치면 바로 저장됩니다. 예배 중에는 쓰지 마세요.</p>
+        <p class="note">[조명 편집]을 누르면 그 장면이 실제로 켜지고 밝기와 색을 바꿀 수 있습니다. 이름, 밝기, 시간, 순서는 고치면 바로 저장됩니다. 예배 중에는 쓰지 마세요.</p>
         <table class="stbl">
-          <thead><tr><th style="width:8%">순서</th><th>장면 이름</th><th style="width:13%">바뀌는 시간(초)</th><th style="width:46%"></th></tr></thead>
+          <thead><tr><th style="width:8%">순서</th><th>장면 이름</th><th style="width:11%">켤 때 밝기(%)</th><th style="width:11%">켜지는 시간(초)</th><th style="width:43%"></th></tr></thead>
           <tbody id="sceneRows"></tbody>
         </table>
         <div class="row8"><button class="abtn" id="btnAddScene">새 장면 만들기</button><button class="abtn" id="btnDarkLight">영상·암전 조명 편집</button></div>
@@ -369,7 +396,7 @@
 
       <!-- 세부 편집 -->
       <div class="pane" id="pDetail">
-        <div class="warnbox">편집하는 값은 <b>바로 실제 조명에 나타납니다</b>. 다 했으면 [장면에 저장] 또는 [편집 비우기]로 마무리하세요. 예배 중에는 쓰지 마세요.</div>
+        <div class="warnbox">편집하는 값은 <b>바로 실제 조명에 나타납니다</b>. 예배 중에는 쓰지 마세요.</div>
         <div class="edbar" id="edBar" style="display:none">
           <div class="row8" style="margin:0"><b style="font-size:21px;flex:1" id="edTitle"></b>
             <button class="abtn primary" id="edSave" style="font-size:18px;padding:12px 20px">저장하고 끝내기</button><button class="abtn" id="edCancel" style="font-size:18px;padding:12px 20px">취소</button></div>
@@ -377,7 +404,7 @@
         </div>
         <div class="row8" id="dLoadRow">
           <select id="dLoad" style="width:auto;min-width:220px"></select>
-          <button class="abtn" id="btnLoadScene">이 장면 켜고 편집하기</button>
+          <button class="abtn primary" id="btnLoadScene">이 장면 편집하기</button>
           <span class="note" id="editingOf"></span>
         </div>
         <label>지금 조명 (눌러서 고르기)</label>
@@ -403,15 +430,6 @@
             <div><label>흰색 <b id="v_w">100</b></label><input type="range" data-c="w" min="0" max="100" value="100"></div>
             <div><label>호박 <b id="v_a">0</b></label><input type="range" data-c="a" min="0" max="100" value="0"></div>
             <div><label>자외선 <b id="v_uv">0</b></label><input type="range" data-c="uv" min="0" max="100" value="0"></div>
-          </div>
-        </div>
-        <div class="edbox" id="dFinish">
-          <label>마무리</label>
-          <div class="row8">
-            <select id="dScene" style="width:auto;min-width:200px"></select>
-            <select id="dMode" style="width:auto"><option value="merge">합치기 (고친 조명만 바꾸기)</option><option value="overwrite">덮어쓰기 (지금 보이는 그대로 저장)</option></select>
-            <button class="abtn primary" id="dStore">장면에 저장</button>
-            <button class="abtn" id="dClear">편집 비우기</button>
           </div>
         </div>
       </div>
@@ -580,12 +598,20 @@ function upgradeCfg(raw){
     const have=new Set((c.scenes||[]).map(x=>x.name));
     if(!MA_SCENES.some(x=>have.has(x.name))) c.scenes=[...c.scenes, ...clone(MA_SCENES)];
   }
+  return tidy(c);
+}
+/* 장면마다 변하지 않는 id와 밝기(level)를 갖게 한다 */
+function newId(){ return "s"+Date.now().toString(36)+Math.random().toString(36).slice(2,7) }
+function tidy(c){
+  const seen=new Set(["D"]);
+  c.scenes.forEach(x=>{ if(!x.id||seen.has(x.id)) x.id=newId(); seen.add(x.id); const v=Number(x.level??100); x.level=Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):100; if(!x.state) x.state={} });
   return c;
 }
 function loadCfg(){
   try{ const s=localStorage.getItem(KEY); if(s){ const raw=JSON.parse(s), c=upgradeCfg(raw); if(raw.setup!==4){ try{ localStorage.setItem(KEY+"-before4",s); localStorage.setItem(KEY,JSON.stringify(c)) }catch(e){} } return c } }catch(e){}
-  const d=clone(DEFAULTS); d.scenes=[...d.scenes, ...clone(MA_SCENES)]; return d;
+  return freshCfg();
 }
+function freshCfg(){ const d=clone(DEFAULTS); d.scenes=[...d.scenes, ...clone(MA_SCENES)]; return tidy(d) }
 function saveCfg(){ if(ROLE==="remote") return; try{ localStorage.setItem(KEY,JSON.stringify(cfg)) }catch(e){ toast("설정을 저장하지 못했습니다") } }
 let cfg=loadCfg();
 
@@ -599,31 +625,32 @@ function toast(t,ms=2400){ if(actSink) actSink.push(t); const el=$("toast"); el.
 const ZERO={dim:0,r:0,g:0,b:0,w:0,a:0,uv:0};
 const KEYS=["dim","r","g","b","w","a","uv"];
 let out={};            // 지금 나가는 값 (fixtureId -> state)
-let fadeJob=null;      // {from,to,t0,dur}
-let prog={};           // 세부 편집 값 (fixtureId -> 부분 state)
-let houseOn=false;
+let prog={};           // 장면 편집 중인 값 (fixtureId -> 부분 state)
 let testFx=null, testVals=[], wz=null;
 cfg.fixtures.forEach(f=>out[f.id]=clone(ZERO));
-
-function sceneObj(i){ return i==="D"?cfg.dark:cfg.scenes[i] }
-function baseTarget(){ return cur===-1 ? {} : (sceneObj(cur)?.state||{}) }
-function computeTarget(){
-  const base=baseTarget(), t={};
-  cfg.fixtures.forEach(f=>{ t[f.id]=Object.assign({},ZERO,base[f.id]||{}) });
-  if(houseOn){ const g=cfg.groups.find(x=>x.name===cfg.house.group); (g?g.fx:[]).forEach(id=>{ if(t[id]) Object.assign(t[id], {dim:Math.max(t[id].dim,cfg.house.level)}, COLORS["따뜻한 흰색"]) }) }
-  Object.keys(prog).forEach(id=>{ if(t[id]) Object.assign(t[id],prog[id]) });
-  return t;
-}
-function fadeTo(sec){
-  const to=computeTarget();
-  fadeJob={from:clone(out),to,t0:performance.now(),dur:Math.max(0,sec)*1000};
-  if(fadeJob.dur===0){ out=to; fadeJob=null }
+/* 장면마다 따로 켜지고 꺼진다. on = 켜 둔 장면 id들, P[id] = 0(꺼짐)~1(다 켜짐) 진행값 */
+let on=[], hist=[], pos=null, beforeDark=null, houseOn=false, edit=null;
+let P={}, dirty=true;
+function sceneObj(id){ return id==="D"?cfg.dark:cfg.scenes.find(x=>x.id===id) }
+function ramp(id,to,sec){ const p=P[id]||(P[id]={v:0,from:0,to:0,t0:0,dur:0}); if(p.to===to&&p.dur) return; p.from=p.v; p.to=to; p.t0=performance.now(); p.dur=Math.max(0,sec)*1000; if(!p.dur) p.v=to; dirty=true }
+function levelOf(id){ return id==="D"||id===edit?1:(sceneObj(id)?.level??100)/100 }
+/* 겹치는 조명: 밝기는 더하되 가장 밝은 장면을 넘지 않는다(장면이 바뀔 때 중간에 어두워지지 않음). 색은 밝기 비율로 섞는다 */
+function mix(){
+  const src=[];
+  Object.keys(P).forEach(id=>{ const v=P[id].v; if(v<=0) return; if(id==="H"){ const g=cfg.groups.find(x=>x.name===cfg.house.group), st={}; (g?g.fx:[]).forEach(f=>st[f]=Object.assign({dim:cfg.house.level},COLORS["따뜻한 흰색"])); src.push([st,1,v]) } else { const o=sceneObj(id); if(o) src.push([o.state||{},levelOf(id),v]) } });
+  cfg.fixtures.forEach(f=>{
+    let sum=0,cap=0; const c={r:0,g:0,b:0,w:0,a:0,uv:0};
+    src.forEach(([st,lv,v])=>{ const x=st[f.id]; if(!x||!x.dim) return; const full=x.dim*lv, k=full*v; if(k<=0) return; sum+=k; cap=Math.max(cap,full); for(const n in c) c[n]+=(x[n]||0)*k });
+    const o={dim:Math.min(sum,cap)}, old=out[f.id]||ZERO;
+    for(const n in c) o[n]= sum>0?c[n]/sum:old[n];
+    if(prog[f.id]) Object.assign(o,prog[f.id]);
+    out[f.id]=o;
+  });
 }
 setInterval(()=>{
-  if(!fadeJob) return;
-  const k=Math.min(1,(performance.now()-fadeJob.t0)/fadeJob.dur);
-  cfg.fixtures.forEach(f=>{ const a=fadeJob.from[f.id]||ZERO, b=fadeJob.to[f.id]||ZERO, o={}; KEYS.forEach(x=>o[x]=a[x]+(b[x]-a[x])*k); out[f.id]=o });
-  if(k>=1){ out=fadeJob.to; fadeJob=null }
+  const now=performance.now(); let moving=false;
+  Object.keys(P).forEach(id=>{ const p=P[id]; if(p.dur){ const k=Math.min(1,(now-p.t0)/p.dur); p.v=p.from+(p.to-p.from)*k; moving=true; if(k>=1){ p.v=p.to; p.dur=0 } } else if(p.v<=0&&p.to<=0) delete P[id] });
+  if(!moving&&!dirty) return; dirty=false; mix();
   if($("adminModal").style.display==="flex") drawPreview();
 },25);
 
@@ -819,72 +846,89 @@ if("serial" in navigator){
 setInterval(()=>{ if(!cfg.practice && !OUT.running && OUT.state==="lost") autoConnect() },4000);
 
 /* ================= 장면 진행 ================= */
-let cur=-1, history=[], busyUntil=0, busyTimer=null, busySec=0, busyFrom="", busyTo="", chgNo=0;
+const NOBOX="조명 박스가 연결되지 않아 조명을 바꿀 수 없습니다";
 function canPlay(){ return ROLE==="remote" ? !!(LINK.ok && LINK.state && LINK.state.play) : (cfg.practice || OUT.state==="ok") }
-function goScene(i,opts={}){
-  if(!canPlay()){ toast("조명 박스가 연결되지 않아 장면을 바꿀 수 없습니다"); return }
-  if(!opts.force && Date.now()<busyUntil){ toast("장면이 바뀌는 중입니다. 잠시만 기다리세요"); return }
-  if(i===cur && !opts.force){ sceneOff(); return }
-  const prev=cur; if(!opts.isBack && prev!==-1) history.push(prev); if(history.length>20) history.shift();
-  cur=i; houseOn=false; chgNo++;
-  const sec=Number(sceneObj(i).fade)||0; fadeTo(sec);
-  log(cfg.practice?"연습":"장면", `${prev===-1?"시작":sceneObj(prev).name} → ${sceneObj(i).name} (${sec}초)`);
-  startBusy(sec, prev===-1?"":sceneObj(prev).name, sceneObj(i).name);
+function nameOf(id){ return sceneObj(id)?.name||"" }
+function remember(){ hist.push({on:[...on],pos,beforeDark,house:houseOn}); if(hist.length>20) hist.shift() }
+function setOn(list,sec){ const next=list.filter(id=>sceneObj(id)); [...new Set([...on,...next])].forEach(id=>{ const want=next.includes(id); if(want!==on.includes(id)||(P[id]?.to??0)!==(want?1:0)) ramp(id,want?1:0,sec) }); on=next }
+function setHouse(v,sec=1){ houseOn=v; ramp("H",v?1:0,sec) }
+function fadeSec(id){ return Math.max(0,Number(sceneObj(id)?.fade)||0) }
+function stopAll(sec=0){ setOn([],sec); setHouse(false,sec); hist=[]; pos=null; beforeDark=null }
+let tapId=null, tapAt=0;
+function toggle(id){
+  if(!canPlay()) return toast(NOBOX);
+  if(id===tapId&&Date.now()-tapAt<500) return; tapId=id; tapAt=Date.now();   // 두 번 눌려 바로 꺼지는 것 막기
+  remember(); const sec=fadeSec(id), was=on.includes(id);
+  if(id==="D"){ if(was){ setOn(beforeDark||[],sec); beforeDark=null } else { beforeDark=[...on]; setOn(["D"],sec) } }
+  else if(was) setOn(on.filter(x=>x!==id),sec);
+  else { setOn([...on.filter(x=>x!=="D"),id],sec); pos=id; beforeDark=null }
+  log(cfg.practice?"연습":"장면",`${nameOf(id)} ${was?"끄기":"켜기"} (${id==="D"?100:sceneObj(id).level}%, ${sec}초)`);
+  render();
 }
-/* 켜진 장면을 한 번 더 누르면 끈다. 끈 장면은 history에 남아서 [다음]과 [되돌리기]가 자리를 잃지 않는다 */
-function sceneOff(){
-  const s=sceneObj(cur), sec=Math.max(0.8,Number(s.fade)||0);
-  history.push(cur); if(history.length>20) history.shift();
-  cur=-1; houseOn=false; chgNo++; fadeTo(sec);
-  log(cfg.practice?"연습":"장면",`${s.name} 끄기 (${sec}초)`);
-  startBusy(sec,s.name,"꺼짐"); $("nowSub").textContent=`${s.name} 조명을 끄는 중입니다`;
-}
-function startBusy(sec,from,to){
-  sec=Math.max(0.8,sec);   // 두 번 눌려 바로 꺼지지 않게
-  busyUntil=Date.now()+sec*1000; busySec=sec; busyFrom=from; busyTo=to;
-  const box=$("nowBox"), bar=$("progBar");
-  box.style.setProperty("--fade",sec+"s"); box.classList.add("dimstart"); void box.offsetWidth; box.classList.remove("dimstart");
-  box.classList.add("busy"); $("nowSub").textContent= from?`${from} → ${to}(으)로 바뀌는 중`:`${to}(으)로 바뀌는 중`;
-  bar.style.transition="none"; bar.style.width="0%"; void bar.offsetWidth; bar.style.transition=`width ${sec}s linear`; bar.style.width="100%";
-  clearTimeout(busyTimer); render();
-  busyTimer=setTimeout(()=>{ busyUntil=0; box.classList.remove("busy"); $("nowSub").textContent=cur===-1?"장면을 누르면 다시 켜집니다":(cfg.practice?"연습 모드: 실제 조명은 바뀌지 않았습니다":"지금 켜진 조명"); render() }, sec*1000);
-}
-function nextIndex(){
-  const n=cfg.scenes.length; if(!n) return -1;
-  if(cur===-1){ const p=[...history].reverse().find(h=>h!=="D"); return p===undefined?0:(p+1<n?p+1:-1) }
-  if(cur==="D"){ const p=[...history].reverse().find(h=>h!=="D"); return p===undefined?0:Math.min(p+1,n-1) }
-  return cur+1<n?cur+1:-1;
-}
+function setLevel(id,v){ const s=cfg.scenes.find(x=>x.id===id); v=Math.round(Number(v)); if(!s||!Number.isFinite(v)) return; s.level=Math.max(0,Math.min(100,v)); dirty=true; clearTimeout(setLevel._t); setLevel._t=setTimeout(saveCfg,400); drawBoard(); if(ROLE==="host") queueBroadcast() }
+function nextId(){ const n=cfg.scenes, i=n.findIndex(x=>x.id===pos); return pos===null||i<0?(n[0]?.id??null):(n[i+1]?.id??null) }
 
 /* ================= 봉사자 화면 ================= */
-function render(){
-  $("svcName").textContent=cfg.service||"예배 조명";
-  const seq=$("seq"); seq.innerHTML="";
-  const nx=nextIndex(), busy=Date.now()<busyUntil, lock=!canPlay()||busy;
-  cfg.scenes.forEach((s,i)=>{
-    const b=document.createElement("button");
-    b.className="scene"+(i===cur?" current":"")+(i===nx?" next":"");
-    b.innerHTML=`<span class="no">${i+1}</span><span>${esc(s.name)}</span><span class="tag">${i===cur?"켜짐 · 누르면 꺼짐":(i===nx?"다음":"")}</span>`;
-    b.disabled=lock&&i!==cur; b.onclick=()=>act("go",{i}); seq.appendChild(b);
-  });
-  const dw=$("darkWrap"); dw.innerHTML="";
-  if(cfg.dark&&cfg.dark.on!==false){
-    const b=document.createElement("button");
-    b.className="scene darkscene"+(cur==="D"?" current":"");
-    b.innerHTML=`<span class="no">&nbsp;</span><span>${esc(cfg.dark.name)}</span><span class="tag">${cur==="D"?"켜짐 · 1초 꾹 누르면 꺼짐":"순서와 별도, 1초 꾹"}</span>`;
-    b.disabled=lock&&cur!=="D"; hold(b,1000,()=>act("go",{i:"D"}),"이 버튼은 1초 동안 꾹 누르세요"); dw.appendChild(b);
+let boardKey="", dragId=null, dragEnd=0;
+function drawBoard(){
+  const box=$("seq"), key=cfg.scenes.map(x=>x.id+x.name).join("|");
+  if(key!==boardKey){
+    boardKey=key; dragId=null; box.innerHTML="";
+    cfg.scenes.forEach(x=>{
+      const el=document.createElement("div"); el.className="fd"; el.dataset.id=x.id;
+      const longest=Math.max(...String(x.name).split(/\s+/).map(w=>[...w].reduce((a,c)=>a+(c.charCodeAt(0)>255?1.7:1),0)));
+      el.innerHTML=`<div class="nm${longest>5?" long":""}">${esc(x.name)}</div><div class="pc"></div><div class="tr" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(x.name)} 밝기"><i class="fl"></i><i class="kn"></i></div><button class="sw1"></button>`;
+      el.querySelector(".sw1").onclick=()=>act("toggle",{s:x.id});
+      const tr=el.querySelector(".tr"); let y0=0,v0=0,h=1;
+      const cur=()=>cfg.scenes.find(q=>q.id===x.id)?.level??0;
+      tr.addEventListener("pointerdown",e=>{ if(!canPlay()){ toast(NOBOX); return } dragId=x.id; y0=e.clientY; v0=cur(); h=Math.max(40,tr.clientHeight-26); try{ tr.setPointerCapture(e.pointerId) }catch(_){} e.preventDefault(); tr.focus({preventScroll:true}) });
+      tr.addEventListener("pointermove",e=>{ if(dragId!==x.id) return; let v=v0+(y0-e.clientY)/h*100; v=v<2?0:v>98?100:v; moveLevel(x.id,v) });
+      ["pointerup","pointercancel","lostpointercapture"].forEach(n=>tr.addEventListener(n,()=>{ if(dragId!==x.id) return; dragId=null; dragEnd=Date.now(); moveLevel(x.id,cur(),true) }));
+      tr.addEventListener("keydown",e=>{ const d={ArrowUp:5,ArrowRight:5,ArrowDown:-5,ArrowLeft:-5,PageUp:20,PageDown:-20}[e.key]; if(d===undefined||!canPlay()) return; e.preventDefault(); dragEnd=Date.now(); moveLevel(x.id,cur()+d,true) });
+      box.appendChild(el);
+    });
   }
-  $("nowName").textContent= cur===-1?(history.length?"꺼짐":"시작 전"):sceneObj(cur).name;
-  $("nowBox").classList.toggle("idle",cur===-1);
-  const nb=$("btnNext");
-  if(nx===-1){ $("nextName").textContent=cfg.scenes.length?"마지막 순서입니다":"-"; $("nextHint").innerHTML="더 넘길 순서가 없습니다"; nb.disabled=true }
-  else { $("nextName").textContent=cfg.scenes[nx].name; $("nextHint").innerHTML=(cur===-1&&!history.length?"이 장면으로 시작하기":"다음 순서로 넘기기")+icon("next"); nb.disabled=lock }
-  const back=history.length?history[history.length-1]:null;
-  $("backSub").textContent= back===null?"돌아갈 장면 없음":`${sceneObj(back).name}(으)로 돌아가기`;
-  $("btnBack").disabled= back===null||!canPlay();
-  $("btnHouse").disabled=!canPlay(); $("btnEnd").disabled=!canPlay();
+  fitBoard();
+  const nx=nextId(), ok=canPlay();
+  [...box.children].forEach(el=>{
+    const x=cfg.scenes.find(q=>q.id===el.dataset.id); if(!x) return; const lit=on.includes(x.id), v=x.level;
+    el.classList.toggle("on",lit); el.classList.toggle("next",!lit&&x.id===nx); el.classList.toggle("off-line",!ok);
+    el.querySelector(".pc").textContent=v+"%"; el.querySelector(".fl").style.height=`calc((100% - 26px) * ${v/100} + 13px)`; el.querySelector(".kn").style.bottom=`calc((100% - 26px) * ${v/100} + 13px)`;
+    const tr=el.querySelector(".tr"); tr.setAttribute("aria-valuenow",v); const b=el.querySelector(".sw1"); b.textContent=lit?"끄기":"켜기"; b.setAttribute("aria-pressed",lit); b.disabled=!ok;
+  });
+}
+/* 한 줄에 들어가면 한 줄로(바가 길어짐), 아니면 줄 수를 고르게 나눈다 */
+function fitBoard(){ const b=$("seq"), n=cfg.scenes.length, w=b.clientWidth; if(!n||!w) return; const rows=Math.ceil(n*(w<500?82:70)/(w+8)), c=`repeat(${Math.ceil(n/rows)},minmax(0,1fr))`; if(b.style.gridTemplateColumns!==c) b.style.gridTemplateColumns=c }
+window.addEventListener("resize",fitBoard);
+/* 리모컨에서는 노트북으로 보내되(초당 12번까지), 손을 뗀 값은 반드시 보낸다 */
+let sendAt=0;
+function moveLevel(id,v,last){
+  v=Math.max(0,Math.min(100,Math.round(v)));
+  if(ROLE!=="remote") return setLevel(id,v);
+  const s=cfg.scenes.find(x=>x.id===id); if(!s) return; s.level=v; drawBoard();
+  if(last||Date.now()-sendAt>80){ sendAt=Date.now(); sendAct("level",{s:id,v}) }
+}
+function render(){
+  $("svcName").textContent=cfg.service||"예배 조명"; drawBoard();
+  const dw=$("darkWrap"), ok=canPlay(); dw.innerHTML="";
+  if(cfg.dark&&cfg.dark.on!==false){
+    const b=document.createElement("button"), lit=on.includes("D");
+    b.className="scene darkscene"+(lit?" current":"");
+    b.innerHTML=`<span></span><span>${esc(cfg.dark.name)}</span><span class="tag">${lit?"1초 꾹 누르면 앞 조명으로":"1초 꾹 누르면 어두워짐"}</span>`;
+    b.disabled=!ok; hold(b,1000,()=>act("toggle",{s:"D"}),"이 버튼은 1초 동안 꾹 누르세요"); dw.appendChild(b);
+  }
+  $("nowName").textContent= on.length?on.map(nameOf).join(" + "):(pos===null&&!hist.length?"시작 전":"모두 꺼짐");
+  $("nowSub").textContent= on.length?(cfg.practice?"연습 모드: 실제 조명은 바뀌지 않습니다":"지금 켜진 조명"):"장면 아래 [켜기]를 누르면 켜집니다";
+  $("nowBox").classList.toggle("idle",!on.length);
+  const nx=nextId();
+  $("nextName").textContent= nx===null?"마지막 순서입니다":"다음: "+nameOf(nx);
+  $("nextHint").innerHTML= nx===null?"더 넘길 순서가 없습니다":(on.length?"지금 조명을 끄고 이 장면만 켜기":"이 장면 켜기")+icon("next");
+  $("btnNext").disabled= nx===null||!ok;
+  const bk=hist[hist.length-1];
+  $("backSub").textContent= !bk?"돌아갈 상태 없음":(bk.on.length?bk.on.map(nameOf).join(" + "):"모두 꺼짐")+"(으)로";
+  $("btnBack").disabled= !bk||!ok; $("btnHouse").disabled=!ok; $("btnEnd").disabled=!ok;
   $("houseLbl").textContent= houseOn?"객석등 끄기":"객석등 켜기";
-  $("houseSub").textContent= houseOn?"켜기 전 상태로":"객석이 어두울 때";
+  $("houseSub").textContent= houseOn?"켜져 있음":"객석이 어두울 때";
   $("contactText").textContent= cfg.contact||"관리자 연락처를 관리자 화면 → 기타에서 적어 주세요.";
   if(ROLE==="host") queueBroadcast();
 }
@@ -896,18 +940,18 @@ function hold(btn,ms,fn,hint){
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>btn.addEventListener(ev,()=>{ if(!done&&start&&Date.now()-start<ms&&ev==="pointerup") toast(hint); start=0; stop() }));
 }
 const ACTS={
-  go:a=>{ const i=a&&a.i; if(i==="D"||(Number.isInteger(i)&&i>=0&&i<cfg.scenes.length)) goScene(i); else toast("없는 장면입니다") },
-  next:()=>{ const nx=nextIndex(); if(nx!==-1) goScene(nx); else toast("더 넘길 순서가 없습니다") },
-  back:()=>{ if(!canPlay()) return toast("조명 박스가 연결되지 않아 장면을 바꿀 수 없습니다"); if(!history.length) return toast("돌아갈 장면이 없습니다"); goScene(history.pop(),{force:true,isBack:true}) },
-  house:()=>{ if(!canPlay()) return toast("조명 박스가 연결되지 않았습니다"); houseOn=!houseOn; fadeTo(1); log("버튼",houseOn?"객석등 켜기":"객석등 끄기"); render(); toast(houseOn?"객석등을 켰습니다":"객석등을 원래대로 돌렸습니다") },
-  end:()=>{ if(!canPlay()) return toast("조명 박스가 연결되지 않았습니다"); endService() }
+  toggle:a=>{ const id=a&&a.s; if(typeof id==="string"&&sceneObj(id)) toggle(id); else toast("없는 장면입니다") },
+  level:a=>{ if(canPlay()&&a) setLevel(a.s,a.v) },
+  next:()=>{ if(!canPlay()) return toast(NOBOX); const id=nextId(); if(id===null) return toast("더 넘길 순서가 없습니다"); if(Date.now()-tapAt<500) return; tapAt=Date.now(); tapId=null; remember(); setOn([id],fadeSec(id)); pos=id; beforeDark=null; log("장면",`다음 → ${nameOf(id)}`); render() },
+  back:()=>{ if(!canPlay()) return toast(NOBOX); const h=hist.pop(); if(!h) return toast("돌아갈 상태가 없습니다"); setOn(h.on,1.5); if(h.house!==houseOn) setHouse(h.house); pos=h.pos; beforeDark=h.beforeDark; log("버튼","되돌리기"); render() },
+  house:()=>{ if(!canPlay()) return toast(NOBOX); remember(); setHouse(!houseOn); log("버튼",houseOn?"객석등 켜기":"객석등 끄기"); render() },
+  end:()=>{ if(!canPlay()) return toast(NOBOX); stopAll(Number(cfg.endFade)||3); log("버튼","예배 끝내기"); render(); toast("조명을 끄는 중입니다") }
 };
 function act(name,arg){ if(ROLE==="remote") return sendAct(name,arg); ACTS[name](arg) }
 $("btnNext").onclick=()=>act("next");
 $("btnBack").onclick=()=>act("back");
 $("btnHouse").onclick=()=>act("house");
 hold($("btnEnd"),1500,()=>act("end"),"예배 끝내기는 1.5초 동안 꾹 누르세요");
-function endService(){ cur=-1; history=[]; houseOn=false; busyUntil=0; $("nowBox").classList.remove("busy"); fadeTo(Number(cfg.endFade)||3); log("버튼","예배 끝내기"); $("nowSub").textContent="예배를 끝냈습니다. 다음 예배 때 [예배 전]부터 시작하세요."; render(); toast("조명을 끄는 중입니다") }
 $("btnHelp").onclick=()=>openModal("helpModal"); $("btnLostHelp").onclick=()=>openModal("helpModal");
 $("btnRetry").onclick=()=>{ if(ROLE==="remote"){ LINK.err=""; remoteStart(); toast("노트북에 다시 연결하는 중입니다"); return } setBox("wait","다시 연결하는 중"); OUT.running=false; autoConnect() };
 $("btnDim").onclick=()=>{ document.body.classList.toggle("dim"); $("btnDim").textContent=document.body.classList.contains("dim")?"화면 밝게":"화면 어둡게" };
@@ -929,8 +973,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
 });
 function openAdmin(){ drawLink(); fillBox(); fillScenes(); drawDetail(); drawGroups(); drawFix(); fillEtc(); openModal("adminModal") }
 $("btnAdminClose").onclick=()=>{
-  if(edit!==null){ if(Object.keys(prog).length && !confirm("장면을 아직 저장하지 않았습니다. 바꾼 내용을 버리고 닫을까요?")) return; prog={}; $("progWarn").style.display="none"; setEdit(null); fadeTo(0.3) }
-  if(Object.keys(prog).length && confirm("세부 편집 값이 아직 남아 있습니다. 지금 비울까요?\n(취소를 누르면 그대로 두고 닫습니다)")) clearProg();
+  if(edit!==null){ if(Object.keys(prog).length && !confirm("장면을 아직 저장하지 않았습니다. 바꾼 내용을 버리고 닫을까요?")) return; stopEdit() }
   if(wz) wzEnd(false);
   if(testFx!==null){ testFx=null; drawFix() }
   closeModal("adminModal"); render();
@@ -949,7 +992,7 @@ $("practice").onchange=async()=>{ cfg.practice=$("practice").checked; saveCfg();
 /* 장면 설정 탭 */
 let sDraft=null;
 function fillScenes(){
-  sDraft={scenes:clone(cfg.scenes).map((x,i)=>Object.assign(x,{_o:i}))};
+  sDraft={scenes:clone(cfg.scenes)};
   $("sName").value=cfg.service; $("dName").value=cfg.dark.name; $("dFade").value=cfg.dark.fade; $("dOn").value=cfg.dark.on===false?"0":"1";
   $("hGroup").innerHTML=cfg.groups.map(g=>`<option ${g.name===cfg.house.group?"selected":""}>${esc(g.name)}</option>`).join("");
   $("hLevel").value=cfg.house.level; $("eFade").value=cfg.endFade;
@@ -959,37 +1002,38 @@ function drawSceneRows(){
   const tb=$("sceneRows"); tb.innerHTML="";
   sDraft.scenes.forEach((s,i)=>{
     const tr=document.createElement("tr");
-    tr.innerHTML=`<td>${i+1}</td><td><input data-k="name" data-i="${i}" value="${esc(s.name)}"></td><td><input data-k="fade" data-i="${i}" type="number" min="0" step="0.5" value="${esc(s.fade)}"></td>
+    tr.innerHTML=`<td>${i+1}</td><td><input data-k="name" data-i="${i}" value="${esc(s.name)}"></td><td><input data-k="level" data-i="${i}" type="number" min="0" max="100" step="5" value="${esc(s.level)}"></td><td><input data-k="fade" data-i="${i}" type="number" min="0" step="0.5" value="${esc(s.fade)}"></td>
       <td><div class="row8" style="margin:0"><button class="abtn primary" data-light="${i}">조명 편집</button><button class="abtn" data-up="${i}">위로</button><button class="abtn" data-down="${i}">아래로</button><button class="abtn" data-copy="${i}">복사</button><button class="abtn" data-del="${i}">빼기</button></div></td>`;
     tb.appendChild(tr);
   });
-  tb.querySelectorAll("[data-k]").forEach(el=>el.oninput=()=>{ const s=sDraft.scenes[el.dataset.i]; s[el.dataset.k]= el.dataset.k==="fade"?Math.max(0,Number(el.value)||0):el.value; });
+  tb.querySelectorAll("[data-k]").forEach(el=>el.oninput=()=>{ const s=sDraft.scenes[el.dataset.i]; s[el.dataset.k]= el.dataset.k==="name"?el.value:Math.max(0,Math.min(el.dataset.k==="level"?100:600,Number(el.value)||0)); });
   tb.querySelectorAll("[data-k]").forEach(el=>el.onchange=()=>commitScenes());
-  tb.querySelectorAll("[data-light]").forEach(b=>b.onclick=()=>startEdit(Number(b.dataset.light)));
+  tb.querySelectorAll("[data-light]").forEach(b=>b.onclick=()=>startEdit(sDraft.scenes[Number(b.dataset.light)].id));
   tb.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.down), a=sDraft.scenes; if(i>=a.length-1) return; [a[i+1],a[i]]=[a[i],a[i+1]]; commitScenes(); drawSceneRows() });
   tb.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.up); if(i<1) return; const a=sDraft.scenes; [a[i-1],a[i]]=[a[i],a[i-1]]; commitScenes(); drawSceneRows() });
-  tb.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{ const s=clone(sDraft.scenes[b.dataset.copy]); s.name+=" 복사"; delete s._o; sDraft.scenes.splice(Number(b.dataset.copy)+1,0,s); commitScenes(); drawSceneRows() });
+  tb.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{ const s=clone(sDraft.scenes[b.dataset.copy]); s.name+=" 복사"; s.id=newId(); sDraft.scenes.splice(Number(b.dataset.copy)+1,0,s); commitScenes(); drawSceneRows() });
   tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ if(sDraft.scenes.length<=1) return; if(!confirm(`"${sDraft.scenes[b.dataset.del].name}" 장면을 뺄까요? 조명 값도 함께 지워집니다.`)) return; sDraft.scenes.splice(Number(b.dataset.del),1); commitScenes(); drawSceneRows() });
 }
-$("btnAddScene").onclick=()=>{ sDraft.scenes.push({name:"새 장면",fade:3,state:sceneState([[PARS,50,"흰색"]])}); commitScenes(); drawSceneRows(); startEdit(sDraft.scenes.length-1) };
-/* 장면 목록은 고치는 즉시 저장. 순서가 바뀌어도 지금 켜진 장면을 놓치지 않게 번호를 옮겨 준다 */
+$("btnAddScene").onclick=()=>{ sDraft.scenes.push({id:newId(),level:100,name:"새 장면",fade:3,state:sceneState([[PARS,50,"흰색"]])}); commitScenes(); drawSceneRows(); startEdit(sDraft.scenes[sDraft.scenes.length-1].id) };
+/* 장면 목록은 고치는 즉시 저장 */
 function commitScenes(){
-  const at=o=>o==="D"||o===-1?o:sDraft.scenes.findIndex(x=>x._o===o);
-  cur=at(cur); history=history.map(at).filter(x=>x!==-1);
-  if(edit!==null) edit=at(edit);
-  sDraft.scenes.forEach((x,i)=>{ x.name=String(x.name).trim()||"이름 없음"; x._o=i });
-  cfg.scenes=clone(sDraft.scenes).map(x=>{ delete x._o; return x });
-  saveCfg(); render(); drawDetail();
+  sDraft.scenes.forEach(x=>{ x.name=String(x.name).trim()||"이름 없음" });
+  cfg.scenes=clone(sDraft.scenes); tidy(cfg);
+  const alive=x=>x==="D"||!!sceneObj(x); on=on.filter(alive); hist.forEach(h=>h.on=h.on.filter(alive)); Object.keys(P).forEach(id=>{ if(id!=="H"&&!alive(id)) delete P[id] });
+  dirty=true; saveCfg(); render(); drawDetail();
 }
-let edit=null;   // 조명을 편집 중인 장면 번호
 function showTab(id){ document.querySelector(`#tabs [data-pane="${id}"]`).click(); const p=$(id); p.scrollTop=0; if(p.parentElement) p.parentElement.scrollTop=0 }
-function setEdit(i){ edit=i; const on=i!==null; $("edBar").style.display=on?"":"none"; $("dLoadRow").style.display=on?"none":""; $("dFinish").style.display=on?"none":""; if(on) $("edTitle").textContent=`"${sceneObj(i).name}" 장면 편집 중` }
-function startEdit(i){
+function setEdit(id){ edit=id; dirty=true; const y=id!==null; $("edBar").style.display=y?"":"none"; $("dLoadRow").style.display=y?"none":""; if(y) $("edTitle").textContent=`"${nameOf(id)}" 장면 편집 중` }
+/* 편집하는 동안은 그 장면만 밝기 바와 상관없이 100%로 켠다 */
+let beforeEdit=null;
+function startEdit(id){
+  if(!sceneObj(id)) return;
   commitScenes(); prog={}; $("progWarn").style.display="none"; sel.clear();
-  if(canPlay()) goScene(i,{force:true}); else { cur=i; houseOn=false; fadeTo(0); render() }
-  setEdit(i); showTab("pDetail"); drawDetail();
+  if(!beforeEdit) beforeEdit={on:[...on],house:houseOn};
+  setHouse(false,0.3); setOn([id],0.3); setEdit(id); render(); showTab("pDetail"); drawDetail();
 }
-function endEdit(){ prog={}; $("progWarn").style.display="none"; setEdit(null); fadeTo(0.3); fillScenes(); showTab("pScenes"); drawDetail() }
+function stopEdit(){ prog={}; $("progWarn").style.display="none"; setEdit(null); if(beforeEdit){ setOn(beforeEdit.on,0.5); setHouse(beforeEdit.house,0.5); beforeEdit=null } render() }
+function endEdit(){ stopEdit(); fillScenes(); showTab("pScenes"); drawDetail() }
 $("btnDarkLight").onclick=()=>startEdit("D");
 $("edSave").onclick=()=>{
   const s=sceneObj(edit); if(!s) return endEdit();
@@ -1006,11 +1050,9 @@ $("btnSaveScenes").onclick=()=>{
 
 /* 세부 편집 탭 */
 let sel=new Set(); let editColor={r:100,g:100,b:100,w:100,a:0,uv:0};
-function sceneOptions(){ return cfg.scenes.map((s,i)=>`<option value="${i}">${i+1}. ${esc(s.name)}</option>`).join("")+`<option value="D">${esc(cfg.dark.name)}</option>` }
+function sceneOptions(){ return cfg.scenes.map((s,i)=>`<option value="${esc(s.id)}">${i+1}. ${esc(s.name)}</option>`).join("")+`<option value="D">${esc(cfg.dark.name)}</option>` }
 function drawDetail(){
-  $("dLoad").innerHTML=sceneOptions(); $("dScene").innerHTML=sceneOptions();
-  if(cur!==-1){ $("dLoad").value=String(cur); $("dScene").value=String(cur) }
-  $("editingOf").textContent= cur===-1?"지금 켜진 장면 없음":`지금 켜진 장면: ${sceneObj(cur).name}`;
+  const keep=$("dLoad").value; $("dLoad").innerHTML=sceneOptions(); if(sceneObj(keep)) $("dLoad").value=keep;
   const gw=$("dGroups"); gw.innerHTML="";
   cfg.groups.forEach(g=>{ const b=document.createElement("button"); b.type="button"; const all=g.fx.length&&g.fx.every(id=>sel.has(id)); b.className="abtn"+(all?" primary":""); b.textContent=`${g.name} (${g.fx.length})`; b.onclick=()=>{ if(all) g.fx.forEach(id=>sel.delete(id)); else g.fx.forEach(id=>sel.add(id)); drawDetail() }; gw.appendChild(b) });
   const cw=$("dColors"); cw.innerHTML="";
@@ -1030,31 +1072,18 @@ function drawPreview(){
 }
 function updSel(){ const ids=[...sel].sort((a,b)=>a-b); $("dSel").textContent= ids.length?ids.map(i=>i+"번").join(", "):"없음" }
 function applyEdit(part){
+  if(edit===null){ toast("먼저 위에서 [이 장면 편집하기]를 누르세요"); return }
   if(!sel.size){ toast("먼저 조명을 고르세요"); return }
   if(!canPlay()){ toast("조명 박스가 연결되지 않았습니다. 연습 모드로 미리 볼 수 있습니다",3500) }
   sel.forEach(id=>{ prog[id]=Object.assign(prog[id]||{},part) });
-  fadeTo(0.2); $("progWarn").style.display="block"; drawPreview();
+  dirty=true; $("progWarn").style.display="block"; drawPreview();
 }
 function syncColorInputs(){ document.querySelectorAll("[data-c]").forEach(el=>{ el.value=editColor[el.dataset.c]; $("v_"+el.dataset.c).textContent=editColor[el.dataset.c] }) }
 document.querySelectorAll("[data-c]").forEach(el=>{ el.oninput=()=>{ editColor[el.dataset.c]=Number(el.value); $("v_"+el.dataset.c).textContent=el.value; applyEdit({[el.dataset.c]:Number(el.value)}) } });
 $("dDim").oninput=()=>{ $("dDimVal").textContent=$("dDim").value; applyEdit({dim:Number($("dDim").value)}) };
 document.querySelectorAll("[data-dim]").forEach(b=>b.onclick=()=>{ $("dDim").value=b.dataset.dim; $("dDimVal").textContent=b.dataset.dim; applyEdit({dim:Number(b.dataset.dim)}) });
 $("dSelNone").onclick=()=>{ sel.clear(); drawDetail() };
-$("btnLoadScene").onclick=()=>{ const v=$("dLoad").value, i=v==="D"?"D":Number(v); clearProg(true); if(canPlay()) goScene(i,{force:true}); else { cur=i; fadeTo(0) } $("dScene").value=v; drawDetail() };
-function clearProg(silent){ prog={}; fadeTo(0.3); $("progWarn").style.display="none"; if(!silent) toast("편집을 비웠습니다"); drawPreview() }
-$("dClear").onclick=()=>clearProg();
-$("dStore").onclick=()=>{
-  const v=$("dScene").value, s=v==="D"?cfg.dark:cfg.scenes[Number(v)]; if(!s) return;
-  const mode=$("dMode").value;
-  if(mode==="merge" && !Object.keys(prog).length){ toast("고친 조명이 없습니다"); return }
-  if(!confirm(`"${s.name}" 장면에 ${mode==="merge"?"고친 조명만 합쳐":"지금 보이는 그대로 덮어써"} 저장할까요?`)) return;
-  if(mode==="overwrite"){ const t=computeTarget(); s.state={}; cfg.fixtures.forEach(f=>s.state[f.id]=Object.assign({},t[f.id])) }
-  else { Object.keys(prog).forEach(id=>{ s.state[id]=Object.assign({},ZERO,s.state[id]||{},prog[id]) }) }
-  saveCfg(); log("편집",`"${s.name}" 장면에 저장 (${mode})`);
-  prog={}; $("progWarn").style.display="none";
-  const idx=v==="D"?"D":Number(v); if(idx===cur) fadeTo(0.2);
-  toast(`"${s.name}" 장면에 저장했습니다. 백업 파일도 저장해 두세요`,3500); drawPreview();
-};
+$("btnLoadScene").onclick=()=>startEdit($("dLoad").value);
 
 /* 그룹 탭 */
 let gEdit=null;
@@ -1149,8 +1178,8 @@ function fillEtc(){ $("xPin").value=cfg.pin; $("xContact").value=cfg.contact||""
 $("btnSaveEtc").onclick=()=>{ cfg.pin=$("xPin").value.trim()||"0000"; cfg.contact=$("xContact").value.trim(); saveCfg(); render(); toast("저장했습니다") };
 $("btnExport").onclick=()=>download("예배조명_백업_"+stamp()+".json",JSON.stringify(Object.assign({},cfg,{pin:""}),null,1),"application/json");
 $("btnImport").onclick=()=>$("fileImport").click();
-$("fileImport").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const o=JSON.parse(r.result); if(!o.scenes||!o.fixtures) throw 0; if(!confirm("백업 파일로 지금 설정을 바꿀까요?")) return; const pin=cfg.pin; cfg=Object.assign(upgradeCfg(o),{pin}); saveCfg(); cur=-1; history=[]; prog={}; openAdmin(); render(); toast("백업을 불러왔습니다") }catch(err){ toast("백업 파일을 읽지 못했습니다") } }; r.readAsText(f); e.target.value="" };
-$("btnReset").onclick=()=>{ if(!confirm("처음 설정으로 되돌릴까요? 만든 장면과 그룹이 모두 지워집니다. 먼저 백업 파일을 저장하세요.")) return; cfg=clone(DEFAULTS); saveCfg(); cur=-1; history=[]; prog={}; openAdmin(); render() };
+$("fileImport").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const o=JSON.parse(r.result); if(!o.scenes||!o.fixtures) throw 0; if(!confirm("백업 파일로 지금 설정을 바꿀까요?")) return; const pin=cfg.pin; cfg=Object.assign(upgradeCfg(o),{pin}); saveCfg(); stopAll(); prog={}; openAdmin(); render(); toast("백업을 불러왔습니다") }catch(err){ toast("백업 파일을 읽지 못했습니다") } }; r.readAsText(f); e.target.value="" };
+$("btnReset").onclick=()=>{ if(!confirm("처음 설정으로 되돌릴까요? 만든 장면과 그룹이 모두 지워집니다. 먼저 백업 파일을 저장하세요.")) return; cfg=freshCfg(); saveCfg(); stopAll(); prog={}; openAdmin(); render() };
 function stamp(){ return new Date().toISOString().slice(0,16).replace(/[:T]/g,"-") }
 function download(name,text,type){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click() }
 
@@ -1164,9 +1193,8 @@ function fmtCode(c){ return c?String(c).slice(0,3)+" "+String(c).slice(3):"-----
 let bcTimer=null;
 function queueBroadcast(){ if(!LINK.conns.size) return; clearTimeout(bcTimer); bcTimer=setTimeout(broadcast,40) }
 function snapshot(){
-  return {t:"state", v:1, svc:cfg.service||"", scenes:cfg.scenes.map(s=>String(s.name)), dark:{name:String(cfg.dark.name), on:cfg.dark.on!==false},
-    cur, hist:history.slice(-20), house:houseOn, play:canPlay(), box:OUT.state, practice:!!cfg.practice,
-    busy:Math.max(0,busyUntil-Date.now()), fade:busySec, chg:chgNo, from:busyFrom, to:busyTo, sub:$("nowSub").textContent, contact:cfg.contact||""};
+  return {t:"state", v:2, svc:cfg.service||"", scenes:cfg.scenes.map(x=>({id:x.id,name:String(x.name),level:x.level})), dark:{name:String(cfg.dark.name), on:cfg.dark.on!==false},
+    on, pos, back:hist.length?hist[hist.length-1].on:null, house:houseOn, play:canPlay(), box:OUT.state, practice:!!cfg.practice, contact:cfg.contact||""};
 }
 function broadcast(){ const s=snapshot(); LINK.conns.forEach(c=>{ try{ c.open&&c.send(s) }catch(e){} }) }
 setInterval(()=>{ if(ROLE==="host"&&LINK.conns.size) broadcast() },3000);
@@ -1200,7 +1228,8 @@ function onRemoteMsg(c,d){
   if(!d||typeof d!=="object") return;
   if(d.t==="hello"){ try{ c.send(snapshot()) }catch(e){} return }
   if(d.t!=="act"||!Object.prototype.hasOwnProperty.call(ACTS,d.a)) return;
-  const label={go:"장면 누름",next:"다음",back:"되돌리기",house:"객석등",end:"예배 끝내기"}[d.a];
+  const label={toggle:"장면 켜기·끄기",next:"다음",back:"되돌리기",house:"객석등",end:"예배 끝내기"}[d.a];
+  if(d.a==="level"){ ACTS.level(d); return }   // 밝기 바: 끄는 동안 여러 번 오므로 기록하지 않음
   log("리모컨",`리모컨에서 [${label}]`);
   actSink=[]; try{ ACTS[d.a](d) }catch(e){ log("오류",String(e)) }
   const m=actSink; actSink=null;
@@ -1243,14 +1272,12 @@ function onHostMsg(d){
   if(d.t!=="state") return;
   const s=d; LINK.state={play:!!s.play, box:String(s.box), practice:!!s.practice};
   cfg.service=String(s.svc||""); cfg.contact=String(s.contact||""); cfg.practice=!!s.practice;
-  cfg.scenes=(Array.isArray(s.scenes)?s.scenes:[]).slice(0,40).map(n=>({name:String(n)}));
+  if(s.v!==2){ LINK.state.play=false; toast("노트북과 이 기기의 버전이 다릅니다. 두 기기 모두 화면을 새로 고치세요",6000); render(); drawLink(); return }
+  const held=dragId!==null||Date.now()-dragEnd<700, old={}; if(held) cfg.scenes.forEach(x=>old[x.id]=x.level);   // 바를 잡고 있는 동안은 손의 값을 따른다
+  cfg.scenes=(Array.isArray(s.scenes)?s.scenes:[]).slice(0,60).filter(x=>x&&typeof x.id==="string").map(x=>({id:x.id,name:String(x.name),level:old[x.id]??Math.max(0,Math.min(100,Number(x.level)||0))}));
   cfg.dark={name:String(s.dark&&s.dark.name||"영상·암전"), on:!!(s.dark&&s.dark.on)};
-  const okIdx=x=>x==="D"||(Number.isInteger(x)&&x>=0&&x<cfg.scenes.length);
-  cur= okIdx(s.cur)?s.cur:-1; history=(Array.isArray(s.hist)?s.hist:[]).filter(okIdx); houseOn=!!s.house;
-  const busy=Math.max(0,Number(s.busy)||0);
-  if(s.chg!==LINK.chg){ LINK.chg=s.chg; if(busy>50) startBusy(busy/1000,String(s.from||""),String(s.to||"")) }
-  if(busy<=50){ busyUntil=0; clearTimeout(busyTimer); $("nowBox").classList.remove("busy") } else busyUntil=Date.now()+busy;
-  $("nowSub").textContent=String(s.sub||"");
+  const ids=l=>(Array.isArray(l)?l:[]).filter(x=>sceneObj(x));
+  on=ids(s.on); pos=typeof s.pos==="string"?s.pos:null; hist=Array.isArray(s.back)?[{on:ids(s.back)}]:[]; houseOn=!!s.house;
   render(); drawLink();
 }
 function sendAct(name,arg){
@@ -1319,7 +1346,7 @@ window.addEventListener("beforeunload",e=>{ if(OUT.running){ e.preventDefault();
 
 paintIcons(); wake();
 if(ROLE==="remote"){ document.body.classList.add("remote"); cfg.scenes=[]; cfg.dark.on=false; render(); drawLink(); remoteStart() }
-else { render(); autoConnect(); hostStart(); drawLink() }
+else { saveCfg(); render(); autoConnect(); hostStart(); drawLink() }
 log("알림","예배 조명 화면을 열었습니다 (단독 실행).");
 </script>
 </body>
