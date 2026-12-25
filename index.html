@@ -652,6 +652,7 @@ let testFx=null, testVals=[], wz=null;
 cfg.fixtures.forEach(f=>out[f.id]=clone(ZERO));
 /* 장면마다 따로 켜지고 꺼진다. on = 켜 둔 장면 id들, P[id] = 0(꺼짐)~1(다 켜짐) 진행값 */
 let on=[], hist=[], pos=null, beforeDark=null, houseOn=false, edit=null;
+let booted=false;
 let ADM=false;                        // (리모컨) 노트북의 설정을 고치는 중
 let P={}, SW={}, dirty=true;   // SW[id] = 밝기 1↔2로 바뀌는 중인 값
 function sceneObj(id){ return id==="D"?cfg.dark:cfg.scenes.find(x=>x.id===id) }
@@ -997,7 +998,7 @@ function render(){
   $("houseLbl").textContent= houseOn?"객석등 끄기":"객석등 켜기";
   $("houseSub").textContent= houseOn?"켜져 있음":"객석이 어두울 때";
   $("contactText").textContent= cfg.contact||"관리자 연락처를 관리자 화면 → 기타에서 적어 주세요.";
-  if(ROLE==="host") queueBroadcast();
+  if(ROLE==="host"){ queueBroadcast(); if(booted) saveLive() }
 }
 function hold(btn,ms,fn,hint){
   const fill=document.createElement("span"); fill.className="hold-fill"; btn.appendChild(fill);
@@ -1086,6 +1087,17 @@ function drawSceneRows(){
   tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ if(sDraft.scenes.length<=1) return; if(!confirm(`"${sDraft.scenes[b.dataset.del].name}" 장면을 뺄까요? 조명 값도 함께 지워집니다.`)) return; sDraft.scenes.splice(Number(b.dataset.del),1); commitScenes(); drawSceneRows() });
 }
 $("btnAddScene").onclick=()=>{ sDraft.scenes.push({id:newId(),level:100,alt:30,name:"새 장면",fade:3,state:sceneState([[PARS,50,"흰색"]])}); commitScenes(); drawSceneRows(); startEdit(sDraft.scenes[sDraft.scenes.length-1].id) };
+/* 화면을 새로 고치거나 실수로 닫았다 열어도(30분 안) 켜 둔 조명이 그대로 이어지게 한다 */
+const LIVE=KEY+"-live";
+function saveLive(){ if(ROLE!=="host") return; const e=beforeEdit||{on,house:houseOn}; lsSet(LIVE,JSON.stringify({on:e.on,house:e.house,pos,t:Date.now()})) }
+function restoreLive(){
+  try{ const v=JSON.parse(lsGet(LIVE)||"null"); if(!v||Date.now()-v.t>1800000) return;
+    on=(v.on||[]).filter(id=>sceneObj(id)); pos=v.pos??null; houseOn=!!v.house;
+    [...on,...(houseOn?["H"]:[])].forEach(id=>P[id]={v:1,from:1,to:1,t0:0,dur:0}); dirty=true; mix();
+    if(on.length||houseOn) log("알림","새로 고치기 전에 켜 둔 조명을 이어서 켭니다: "+on.map(nameOf).join(" + "));
+  }catch(e){}
+}
+setInterval(()=>{ if(on.length||houseOn) saveLive() },30000);
 /* 없어진 장면을 켜진 목록과 기록에서 뺀다 */
 function prune(){ const alive=x=>x==="D"||!!sceneObj(x); on=on.filter(alive); hist.forEach(h=>h.on=h.on.filter(alive)); Object.keys(P).forEach(id=>{ if(id!=="H"&&!alive(id)) delete P[id] }); Object.keys(SW).forEach(id=>{ if(!alive(id)) delete SW[id] }) }
 /* 장면 목록은 고치는 즉시 저장 */
@@ -1267,7 +1279,7 @@ function fmtCode(c){ return c?String(c).slice(0,3)+" "+String(c).slice(3):"-----
 let bcTimer=null;
 function queueBroadcast(){ if(!LINK.conns.size) return; clearTimeout(bcTimer); bcTimer=setTimeout(broadcast,40) }
 function snapshot(){
-  return {t:"state", v:2, svc:cfg.service||"", scenes:cfg.scenes.map(x=>({id:x.id,name:String(x.name),level:x.level,alt:x.alt})), dark:{name:String(cfg.dark.name), on:cfg.dark.on!==false},
+  return {t:"state", v:2, adm:1, svc:cfg.service||"", scenes:cfg.scenes.map(x=>({id:x.id,name:String(x.name),level:x.level,alt:x.alt})), dark:{name:String(cfg.dark.name), on:cfg.dark.on!==false},
     on, pos, back:hist.length?hist[hist.length-1].on:null, house:houseOn, play:canPlay(), box:OUT.state, practice:!!cfg.practice, contact:cfg.contact||""};
 }
 function broadcast(){ const s=snapshot(); LINK.conns.forEach(c=>{ try{ c.open&&c.send(s) }catch(e){} }) }
@@ -1337,7 +1349,9 @@ function onAdm(c,d){
 /* 휴대폰·아이패드 쪽 */
 let admN=0, admWait=null;
 function admSend(m){ if(LINK.ok&&LINK.conn){ try{ LINK.conn.send(Object.assign({t:"adm"},m)) }catch(e){ toast("노트북으로 보내지 못했습니다",4000) } } }
-function admOpen(pin){ if(!LINK.ok||!LINK.conn){ $("pinMsg").textContent="노트북과 연결되지 않았습니다. 연결된 뒤에 다시 눌러 주세요."; return } $("pinMsg").textContent="확인하는 중"; admSend({a:"open",pin}) }
+const OLDHOST="노트북 화면이 예전 버전이라 여기서 설정을 열 수 없습니다. 노트북에서 Ctrl+Shift+R로 새로 고친 뒤 다시 해 주세요.";
+function admOpen(pin){ if(!LINK.ok||!LINK.conn){ $("pinMsg").textContent="노트북과 연결되지 않았습니다. 연결된 뒤에 다시 눌러 주세요."; return } if(!LINK.state?.adm){ $("pinMsg").textContent=OLDHOST; return }
+  $("pinMsg").textContent="확인하는 중"; admSend({a:"open",pin}); clearTimeout(admOpen._t); admOpen._t=setTimeout(()=>{ if(!ADM&&$("pinMsg").textContent==="확인하는 중") $("pinMsg").textContent="노트북이 답하지 않습니다. 잠시 뒤 다시 눌러 주세요. 계속 안 되면 노트북 화면을 새로 고쳐 주세요." },6000) }
 function admSave(){ admSave._at=Date.now(); admSend({a:"save",n:++admN,cfg:admPayload()}); clearTimeout(admWait); admWait=setTimeout(()=>toast("노트북에 저장됐는지 확인하지 못했습니다. 연결을 확인하고 다시 저장해 주세요",6000),5000) }
 function admProg(){ const now=Date.now(); clearTimeout(admProg._t); if(now-(admProg._at||0)>80){ admProg._at=now; admSend({a:"prog",prog}) } else admProg._t=setTimeout(admProg,90) }
 function admClose(msg){ if(!ADM) return; ADM=false; clearTimeout(admWait); clearTimeout(admProg._t); prog={}; beforeEdit=null; setEdit(null); $("progWarn").style.display="none"; closeModal("adminModal"); closeModal("pinModal"); toast(msg,6000); render() }
@@ -1392,7 +1406,7 @@ function onHostMsg(d){
   if(d.t==="admNo"){ if(ADM) admClose(String(d.msg)); else $("pinMsg").textContent=String(d.msg); return }
   if(d.t==="admOk"){ if(d.n===admN) clearTimeout(admWait); return }
   if(d.t!=="state") return;
-  const s=d; LINK.state={play:!!s.play, box:String(s.box), practice:!!s.practice};
+  const s=d; LINK.state={adm:!!s.adm, play:!!s.play, box:String(s.box), practice:!!s.practice};
   cfg.practice=!!s.practice; if(!ADM){ cfg.service=String(s.svc||""); cfg.contact=String(s.contact||"") }
   if(s.v!==2){ LINK.state.play=false; toast("노트북과 이 기기의 버전이 다릅니다. 두 기기 모두 화면을 새로 고치세요",6000); render(); drawLink(); return }
   const held=dragId!==null||Date.now()-dragEnd<700, old={}, oldA={}; if(held) cfg.scenes.forEach(x=>{ old[x.id]=x.level; oldA[x.id]=x.alt });   // 바를 잡고 있는 동안은 손의 값을 따른다
@@ -1473,7 +1487,7 @@ window.addEventListener("beforeunload",e=>{ if(OUT.running){ e.preventDefault();
 
 paintIcons(); wake();
 if(ROLE==="remote"){ document.body.classList.add("remote"); cfg.scenes=[]; cfg.dark.on=false; render(); drawLink(); remoteStart() }
-else { saveCfg(); render(); autoConnect(); hostStart(); drawLink() }
+else { saveCfg(); restoreLive(); booted=true; render(); autoConnect(); hostStart(); drawLink() }
 log("알림","예배 조명 화면을 열었습니다 (단독 실행).");
 </script>
 </body>
