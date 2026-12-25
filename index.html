@@ -196,7 +196,8 @@
   .fd.next{border-color:var(--steel);border-style:dashed}
   .fd .nm{font-size:17px;font-weight:bold;line-height:1.15;min-height:36px;display:flex;align-items:center;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
   .fd .nm.long{font-size:13.5px;letter-spacing:-.02em}
-  .fd .pc{font-size:16px;color:var(--sub);font-variant-numeric:tabular-nums} .fd.on .pc{color:var(--amber);font-weight:bold}
+  .lvr{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px} .lvh{display:flex;justify-content:space-between;align-items:baseline;font-size:19px} .lvh b{font-size:32px;color:var(--amber)} .lvr input{width:100%;height:40px} .lvr .abtn{min-height:46px;min-width:56px;font-size:17px;flex:1}
+  .fd .pc{font-size:16px;min-height:30px;width:100%;padding:2px;border:1px dashed #5B5470;border-radius:8px;background:transparent;color:var(--sub);font-variant-numeric:tabular-nums} .fd.on .pc{color:var(--amber);font-weight:bold}
   .fd .tr{position:relative;flex:1;width:100%;min-height:64px;cursor:ns-resize;touch-action:none}
   .fd .tr::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:14px;margin-left:-7px;border-radius:7px;background:#0F0D17;border:1px solid var(--line)}
   .fd .fl{position:absolute;left:50%;bottom:1px;width:12px;margin-left:-6px;border-radius:6px;background:#5B5470;height:0}
@@ -272,7 +273,7 @@
           <tr><td>객석이 갑자기 어두워졌어요</td><td>아래 <b>[객석등 켜기]</b>를 누르세요. 다시 누르면 꺼집니다.</td></tr>
           <tr><td>장면을 잘못 눌렀어요</td><td>켜진 장면의 <b>[끄기]</b>를 누르거나, <b>[되돌리기]</b>를 눌러 바로 전 상태로 돌아가세요.</td></tr>
           <tr><td>버튼이 회색이라 안 눌려요</td><td>위쪽에 "조명 박스 연결 안 됨"이 보이는지 확인하고 아래 줄을 보세요.</td></tr>
-          <tr><td>조명이 너무 밝거나 어두워요</td><td>그 장면의 <b>세로 바</b>를 잡고 위아래로 움직이세요. 맞춘 밝기는 그대로 기억됩니다. <b>[⇄ 30%]</b>처럼 적힌 버튼을 누르면 적힌 밝기로 바뀌고, 다시 누르면 돌아옵니다.</td></tr>
+          <tr><td>조명이 너무 밝거나 어두워요</td><td>그 장면의 <b>세로 바</b>를 잡고 위아래로 움직이세요. 맞춘 밝기는 그대로 기억됩니다. <b>[⇄ 30%]</b>처럼 적힌 버튼을 누르면 적힌 밝기로 바뀌고, 다시 누르면 돌아옵니다. 두 밝기는 바 위의 <b>% 숫자</b>를 눌러 정합니다.</td></tr>
           <tr><td>"조명 박스 연결 안 됨"이 떠요</td><td>조명 박스의 USB 선이 노트북에 꽂혀 있는지 확인하고 다시 꽂으세요. 자동으로 이어집니다. 안 되면 <b>[다시 연결]</b>을 누르세요.</td></tr>
           <tr><td>이 화면을 닫아 버렸어요</td><td>바탕화면의 <b>예배 조명</b> 바로가기를 다시 누르세요. 화면이 닫혀 있는 동안에는 조명 신호가 멈춥니다.</td></tr>
           <tr><td>노트북이 멈췄어요</td><td>관리자에게 연락하세요. 전원 버튼을 길게 눌러 다시 켠 뒤 바로가기를 누르면 돌아옵니다.</td></tr>
@@ -281,6 +282,14 @@
       <h3>연락처</h3>
       <p id="contactText" style="font-size:20px">관리자 연락처를 관리자 화면에서 적어 주세요.</p>
     </div>
+  </div>
+</div>
+
+<!-- 두 밝기 정하기 -->
+<div class="modal" id="lvModal">
+  <div class="win" style="width:560px">
+    <header><h2 id="lvTitle"></h2><button class="close" data-close="lvModal">다 했어요</button></header>
+    <div class="body" id="lvBody"></div>
   </div>
 </div>
 
@@ -888,9 +897,14 @@ function drawBoard(){
     cfg.scenes.forEach(x=>{
       const el=document.createElement("div"); el.className="fd"; el.dataset.id=x.id;
       const longest=Math.max(...String(x.name).split(/\s+/).map(w=>[...w].reduce((a,c)=>a+(c.charCodeAt(0)>255?1.7:1),0)));
-      el.innerHTML=`<div class="nm${longest>5?" long":""}">${esc(x.name)}</div><div class="pc"></div><div class="tr" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(x.name)} 밝기"><i class="fl"></i><i class="kn"></i></div><button class="sw2"></button><button class="sw1"></button>`;
+      el.innerHTML=`<div class="nm${longest>5?" long":""}">${esc(x.name)}</div><button class="pc"></button><div class="tr" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(x.name)} 밝기"><i class="fl"></i><i class="kn"></i></div><button class="sw2"></button><button class="sw1"></button>`;
       el.querySelector(".sw1").onclick=()=>act("toggle",{s:x.id});
-      el.querySelector(".sw2").onclick=()=>act("swap",{s:x.id});
+      const s2=el.querySelector(".sw2"); let lt=null, held=false;
+      s2.addEventListener("pointerdown",()=>{ held=false; clearTimeout(lt); lt=setTimeout(()=>{ held=true; openLevels(x.id) },600) });
+      ["pointerup","pointerleave","pointercancel"].forEach(n=>s2.addEventListener(n,()=>clearTimeout(lt)));
+      s2.addEventListener("contextmenu",e=>e.preventDefault());
+      s2.onclick=()=>{ if(held){ held=false; return } act("swap",{s:x.id}) };
+      el.querySelector(".pc").onclick=()=>openLevels(x.id);
       const tr=el.querySelector(".tr"); let y0=0,v0=0,h=1;
       const cur=()=>cfg.scenes.find(q=>q.id===x.id)?.level??0;
       tr.addEventListener("pointerdown",e=>{ if(!canPlay()){ toast(NOBOX); return } dragId=x.id; y0=e.clientY; v0=cur(); h=Math.max(40,tr.clientHeight-26); try{ tr.setPointerCapture(e.pointerId) }catch(_){} e.preventDefault(); tr.focus({preventScroll:true}) });
@@ -901,14 +915,34 @@ function drawBoard(){
     });
   }
   fitBoard();
+  drawLevels();
   const nx=nextId(), ok=canPlay();
   [...box.children].forEach(el=>{
     const x=cfg.scenes.find(q=>q.id===el.dataset.id); if(!x) return; const lit=on.includes(x.id), v=x.level;
     el.classList.toggle("on",lit); el.classList.toggle("next",!lit&&x.id===nx); el.classList.toggle("off-line",!ok);
-    el.querySelector(".pc").textContent=v+"%"; el.querySelector(".fl").style.height=`calc((100% - 26px) * ${v/100} + 13px)`; el.querySelector(".kn").style.bottom=`calc((100% - 26px) * ${v/100} + 13px)`;
+    const pc=el.querySelector(".pc"); pc.textContent=v+"%"; pc.disabled=!ok; pc.setAttribute("aria-label",`${x.name} 밝기 ${v}%, 눌러서 두 밝기 정하기`); el.querySelector(".fl").style.height=`calc((100% - 26px) * ${v/100} + 13px)`; el.querySelector(".kn").style.bottom=`calc((100% - 26px) * ${v/100} + 13px)`;
     const tr=el.querySelector(".tr"); tr.setAttribute("aria-valuenow",v); const b=el.querySelector(".sw1"); b.textContent=lit?"끄기":"켜기"; b.setAttribute("aria-pressed",lit); b.disabled=!ok;
     el.classList.toggle("drag",dragId===x.id); const c=el.querySelector(".sw2"); c.innerHTML=`⇄ ${x.alt}%`; c.setAttribute("aria-label",`${x.name} 밝기를 ${x.alt}%로 바꾸기`); c.disabled=!ok;
   });
+}
+/* 두 밝기 정하기 창: 위 % 숫자를 누르거나 ⇄를 꾹 누르면 열린다 */
+let lvId=null;
+function openLevels(id){
+  const x=cfg.scenes.find(q=>q.id===id); if(!x||!canPlay()) return; lvId=id; $("lvTitle").textContent=`${x.name} 밝기 정하기`;
+  $("lvBody").innerHTML=[["level","지금 밝기"],["alt","⇄ 누르면 바뀔 밝기"]].map(([k,t])=>`<div class="lvr"><div class="lvh"><span>${t}</span><b id="lv_${k}"></b></div><input type="range" min="0" max="100" step="1" data-lv="${k}" aria-label="${t}"><div class="row8">${[-5,5].map(d=>`<button class="abtn" data-k="${k}" data-d="${d}">${d>0?"+":"−"}5</button>`).join("")}${[0,30,50,70,100].map(v=>`<button class="abtn" data-k="${k}" data-v="${v}">${v}%</button>`).join("")}</div></div>`).join("");
+  $("lvBody").querySelectorAll("[data-lv]").forEach(r=>{ r.oninput=()=>putLevel(r.dataset.lv,r.value); r.onchange=()=>putLevel(r.dataset.lv,r.value,true) });
+  $("lvBody").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ const q=cfg.scenes.find(z=>z.id===lvId); if(q) putLevel(b.dataset.k, b.dataset.v!==undefined?Number(b.dataset.v):q[b.dataset.k]+Number(b.dataset.d), true) });
+  openModal("lvModal"); drawLevels();
+}
+function putLevel(k,v,last){ dragEnd=Date.now(); k==="level"?moveLevel(lvId,Number(v),last):moveAlt(lvId,Number(v),last); drawLevels() }
+function drawLevels(){
+  if($("lvModal").style.display!=="flex") return; const x=cfg.scenes.find(q=>q.id===lvId); if(!x) return closeModal("lvModal");
+  ["level","alt"].forEach(k=>{ $("lv_"+k).textContent=x[k]+"%"; const r=$("lvBody").querySelector(`[data-lv="${k}"]`); if(Number(r.value)!==x[k]) r.value=x[k] });
+}
+function setAlt(id,v){ const x=cfg.scenes.find(q=>q.id===id); v=Math.round(Number(v)); if(!x||!Number.isFinite(v)) return; x.alt=Math.max(0,Math.min(100,v)); clearTimeout(setLevel._t); setLevel._t=setTimeout(saveCfg,400); drawBoard(); if(ROLE==="host") queueBroadcast() }
+function moveAlt(id,v,last){
+  v=Math.max(0,Math.min(100,Math.round(v))); if(ROLE!=="remote") return setAlt(id,v);
+  const x=cfg.scenes.find(q=>q.id===id); if(!x) return; x.alt=v; drawBoard(); if(last||Date.now()-sendAt>80){ sendAt=Date.now(); sendAct("alt",{s:id,v}) }
 }
 /* 한 줄에 들어가면 한 줄로(바가 길어짐), 아니면 줄 수를 고르게 나눈다 */
 function fitBoard(){ const b=$("seq"), n=cfg.scenes.length, w=b.clientWidth; if(!n||!w) return; const rows=Math.ceil(n*(w<500?82:70)/(w+8)), c=`repeat(${Math.ceil(n/rows)},minmax(0,1fr))`; if(b.style.gridTemplateColumns!==c) b.style.gridTemplateColumns=c }
@@ -955,6 +989,7 @@ function hold(btn,ms,fn,hint){
 const ACTS={
   toggle:a=>{ const id=a&&a.s; if(typeof id==="string"&&sceneObj(id)) toggle(id); else toast("없는 장면입니다") },
   level:a=>{ if(canPlay()&&a) setLevel(a.s,a.v) },
+  alt:a=>{ if(canPlay()&&a) setAlt(a.s,a.v) },
   swap:a=>{ if(a) swapLevel(a.s) },
   next:()=>{ if(!canPlay()) return toast(NOBOX); const id=nextId(); if(id===null) return toast("더 넘길 순서가 없습니다"); if(Date.now()-tapAt<500) return; tapAt=Date.now(); tapId=null; remember(); setOn([id],fadeSec(id)); pos=id; beforeDark=null; log("장면",`다음 → ${nameOf(id)}`); render() },
   back:()=>{ if(!canPlay()) return toast(NOBOX); const h=hist.pop(); if(!h) return toast("돌아갈 상태가 없습니다"); setOn(h.on,1.5); if(h.house!==houseOn) setHouse(h.house); pos=h.pos; beforeDark=h.beforeDark; log("버튼","되돌리기"); render() },
@@ -1243,7 +1278,7 @@ function onRemoteMsg(c,d){
   if(d.t==="hello"){ try{ c.send(snapshot()) }catch(e){} return }
   if(d.t!=="act"||!Object.prototype.hasOwnProperty.call(ACTS,d.a)) return;
   const label={toggle:"장면 켜기·끄기",swap:"밝기 바꾸기",next:"다음",back:"되돌리기",house:"객석등",end:"예배 끝내기"}[d.a];
-  if(d.a==="level"){ ACTS.level(d); return }   // 밝기 바: 끄는 동안 여러 번 오므로 기록하지 않음
+  if(d.a==="level"||d.a==="alt"){ ACTS[d.a](d); return }   // 밝기 바: 끄는 동안 여러 번 오므로 기록하지 않음
   log("리모컨",`리모컨에서 [${label}]`);
   actSink=[]; try{ ACTS[d.a](d) }catch(e){ log("오류",String(e)) }
   const m=actSink; actSink=null;
@@ -1287,8 +1322,8 @@ function onHostMsg(d){
   const s=d; LINK.state={play:!!s.play, box:String(s.box), practice:!!s.practice};
   cfg.service=String(s.svc||""); cfg.contact=String(s.contact||""); cfg.practice=!!s.practice;
   if(s.v!==2){ LINK.state.play=false; toast("노트북과 이 기기의 버전이 다릅니다. 두 기기 모두 화면을 새로 고치세요",6000); render(); drawLink(); return }
-  const held=dragId!==null||Date.now()-dragEnd<700, old={}; if(held) cfg.scenes.forEach(x=>old[x.id]=x.level);   // 바를 잡고 있는 동안은 손의 값을 따른다
-  cfg.scenes=(Array.isArray(s.scenes)?s.scenes:[]).slice(0,60).filter(x=>x&&typeof x.id==="string").map(x=>({id:x.id,name:String(x.name),level:old[x.id]??Math.max(0,Math.min(100,Number(x.level)||0)),alt:Math.max(0,Math.min(100,Number(x.alt)||0))}));
+  const held=dragId!==null||Date.now()-dragEnd<700, old={}, oldA={}; if(held) cfg.scenes.forEach(x=>{ old[x.id]=x.level; oldA[x.id]=x.alt });   // 바를 잡고 있는 동안은 손의 값을 따른다
+  cfg.scenes=(Array.isArray(s.scenes)?s.scenes:[]).slice(0,60).filter(x=>x&&typeof x.id==="string").map(x=>({id:x.id,name:String(x.name),level:old[x.id]??Math.max(0,Math.min(100,Number(x.level)||0)),alt:oldA[x.id]??Math.max(0,Math.min(100,Number(x.alt)||0))}));
   cfg.dark={name:String(s.dark&&s.dark.name||"영상·암전"), on:!!(s.dark&&s.dark.on)};
   const ids=l=>(Array.isArray(l)?l:[]).filter(x=>sceneObj(x));
   on=ids(s.on); pos=typeof s.pos==="string"?s.pos:null; hist=Array.isArray(s.back)?[{on:ids(s.back)}]:[]; houseOn=!!s.house;
