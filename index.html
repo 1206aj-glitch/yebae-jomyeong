@@ -175,6 +175,14 @@
   .okline{color:var(--ok)} .badline{color:var(--warn)}
   .edbar{position:sticky;top:0;z-index:3;background:var(--steel-deep);border:1px solid var(--steel);border-radius:12px;padding:12px 14px;margin-bottom:12px}
   .app{grid-template-columns:minmax(0,1fr)} .order{min-width:0} .seq{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));min-width:0} .seq .scene{min-width:0;overflow-wrap:anywhere;min-height:92px}
+  #tabs button{white-space:nowrap;flex:none} #tabs{overflow-x:auto;overflow-y:hidden;flex:none} body.remote #tabs [data-host]{display:none}
+  @media (max-width:760px){
+    .modal .win{width:100vw!important;max-width:100vw;max-height:100dvh;border-radius:0} #adminModal .win{height:100dvh} .modal .body{padding:12px 14px} .tabs{padding:0 10px} .modal header{padding:10px 14px}
+    #adminModal .grid2,#adminModal .grid4{grid-template-columns:1fr 1fr!important} #adminModal .pv{grid-template-columns:repeat(5,1fr)} #adminModal .fxgrid{grid-template-columns:repeat(4,1fr)!important}
+    #adminModal .stbl thead{display:none} #adminModal .stbl tr{display:grid;gap:6px 8px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px} #adminModal .stbl td{border:0;padding:0;min-width:0} #adminModal .stbl td:empty{display:none}
+    #sceneRows tr{grid-template-columns:repeat(3,minmax(0,1fr))} #sceneRows td:nth-child(1){display:none} #sceneRows td:nth-child(2),#sceneRows td:nth-child(6){grid-column:1/-1} #sceneRows td[data-l]::before{content:attr(data-l);display:block;font-size:13px;color:var(--sub);margin-bottom:3px} #sceneRows input{width:100%;min-height:42px} #sceneRows .abtn{flex:1;min-height:44px;padding:8px 6px;white-space:nowrap} #sceneRows .abtn.primary{flex:1 0 100%}
+    #edBar .row8 b{flex:1 0 100%!important} #edBar .abtn{flex:1 1 auto;font-size:16px!important;padding:12px 10px!important;white-space:nowrap} #edBar .note{display:none} .sw{height:46px}
+  }
   .linkchip{font-size:15px;padding:6px 11px;border-radius:999px;border:1px solid var(--steel);color:var(--steel);white-space:nowrap;display:none}
   .codebig{font-size:40px;letter-spacing:.18em;color:var(--amber);font-weight:bold}
   #pairCode{font-size:36px;letter-spacing:.3em;text-align:center;padding:12px}
@@ -221,6 +229,7 @@
     <div class="title" id="svcName">주일 예배 조명</div>
     <div class="status wait" id="status"><span class="ic"></span><span id="statusText">조명 박스 확인 중</span></div>
     <span class="linkchip" id="linkChip"></span>
+    <button class="tbtn" id="btnSet">설정</button>
     <button class="tbtn" id="btnDim">화면 어둡게</button>
     <div class="clock" id="clock" title="관리자: 3초 동안 누르기">--:--</div>
   </div>
@@ -303,7 +312,7 @@
       <div class="row8" style="margin-top:14px"><button class="abtn primary" id="btnPair" style="font-size:20px;padding:12px 22px">연결하기</button>
         <button class="abtn" id="btnPairHost">이 기기에 조명 박스를 꽂아 쓰기</button></div>
       <p class="note" id="pairMsg"></p>
-      <p class="note">장면 이름·색 같은 설정은 노트북의 관리자 화면에서 바꿉니다. 이 기기는 누르는 버튼만 씁니다.</p>
+      <p class="note">연결한 뒤 위쪽 [설정]을 누르면 이 기기에서도 장면을 고칠 수 있습니다. 관리자 비밀번호가 필요합니다.</p>
     </div>
   </div>
 </div>
@@ -313,9 +322,9 @@
   <div class="win" style="width:420px">
     <header><h2>관리자</h2><button class="close" data-close="pinModal">닫기</button></header>
     <div class="body">
-      <label for="pin">비밀번호</label>
+      <label for="pin">관리자 비밀번호</label>
       <input id="pin" type="password" inputmode="numeric" autocomplete="off">
-      <div style="margin-top:14px;display:flex;gap:10px"><button class="abtn primary" id="btnPin">들어가기</button></div>
+      <div style="margin-top:14px;display:flex;gap:10px"><button class="abtn primary" id="btnPin">들어가기</button><button class="abtn remote-only" id="btnRepair">연결 번호 바꾸기</button></div>
       <p class="note" id="pinMsg"></p>
     </div>
   </div>
@@ -327,12 +336,12 @@
     <header><h2>관리자 화면</h2>
       <button class="abtn primary" id="btnAdminClose">닫기</button></header>
     <div class="tabs" id="tabs">
-      <button data-pane="pBox" class="on">조명 박스</button>
+      <button data-pane="pBox" data-host="1" class="on">조명 박스</button>
       <button data-pane="pScenes">장면 설정</button>
       <button data-pane="pDetail">세부 편집</button>
       <button data-pane="pGroups">그룹</button>
-      <button data-pane="pFix">조명·채널</button>
-      <button data-pane="pLog">기록</button>
+      <button data-pane="pFix" data-host="1">조명·채널</button>
+      <button data-pane="pLog" data-host="1">기록</button>
       <button data-pane="pEtc">기타</button>
     </div>
     <div class="body">
@@ -432,7 +441,7 @@
           </div>
         </div>
         <div class="edbox">
-          <label>색 <span class="note">호박과 자외선 막대는 블라인더에는 듣지 않습니다.</span></label>
+          <label>색 <span class="note">1~4번은 객석등(블라인더)입니다. 호박과 자외선 막대는 객석등에는 듣지 않습니다.</span></label>
           <div class="row8" id="dColors"></div>
           <div class="grid4" style="grid-template-columns:repeat(6,1fr)">
             <div><label>빨강 <b id="v_r">100</b></label><input type="range" data-c="r" min="0" max="100" value="100"></div>
@@ -458,7 +467,7 @@
           <label>들어갈 조명 (눌러서 넣기·빼기)</label>
           <div class="fxgrid" id="gFx"></div>
           <div class="row8">
-            <button class="abtn" id="gAllPar">LED 파 전체</button><button class="abtn" id="gAllBl">블라인더 전체</button><button class="abtn" id="gNone">모두 빼기</button>
+            <button class="abtn" id="gAllPar">LED 파 전체</button><button class="abtn" id="gAllBl">객석등 전체</button><button class="abtn" id="gNone">모두 빼기</button>
             <button class="abtn primary" id="gSave">그룹 저장</button><button class="abtn" id="gCancel">닫기</button>
           </div>
         </div>
@@ -478,7 +487,7 @@
         <h3 style="font-size:18px;margin:18px 0 4px">채널 시험</h3>
         <p class="note">조명 하나를 골라 채널마다 직접 값을 올려 봅니다. 시험하는 동안 그 조명은 장면 대신 이 값으로 나갑니다.</p>
         <div class="edbox">
-          <h3 style="margin:0 0 6px;font-size:20px">블라인더 색 찾기 (자동 시험)</h3>
+          <h3 style="margin:0 0 6px;font-size:20px">객석등(블라인더) 색 찾기 (자동 시험)</h3>
           <p class="note" style="margin:4px 0">1번 블라인더만 켜고 나머지는 모두 끕니다. 화면이 켜 주는 대로 조명을 보고, 보이는 색을 누르면 다음으로 넘어갑니다. 끝나면 나오는 결과를 사진으로 보내 주세요. 번쩍일 수 있으니 예배 중에는 쓰지 마세요.</p>
           <div class="row8"><button class="abtn primary" id="wzStart">색 찾기 시작</button><button class="abtn" id="wzStop" style="display:none">그만하기</button></div>
           <div id="wzBody"></div>
@@ -499,11 +508,12 @@
       <!-- 기타 -->
       <div class="pane" id="pEtc">
         <div class="grid2">
-          <div><label>관리자 비밀번호</label><input id="xPin" autocomplete="off"></div>
+          <div class="host-only"><label>관리자 비밀번호</label><input id="xPin" autocomplete="off"></div>
           <div><label>"문제가 생겼어요"에 보일 연락처</label><input id="xContact"></div>
         </div>
         <div class="row8"><button class="abtn primary" id="btnSaveEtc">저장</button></div>
-        <h3 style="font-size:18px;margin:18px 0 4px">백업 (꼭 해 두세요)</h3>
+        <p class="note remote-only">비밀번호, 백업, 조명 박스와 채널 설정은 노트북에서만 바꿀 수 있습니다.</p>
+        <div class="host-only"><h3 style="font-size:18px;margin:18px 0 4px">백업 (꼭 해 두세요)</h3>
         <p class="note">장면·그룹·채널 설정은 이 노트북의 크롬 안에 저장됩니다. 크롬 기록을 지우면 사라질 수 있으니, 장면을 고칠 때마다 백업 파일을 저장해 두세요.</p>
         <div class="row8">
           <button class="abtn primary" id="btnExport">백업 파일 저장</button>
@@ -517,6 +527,7 @@
           <li>바탕화면 <b>예배 조명</b> 바로가기 → 위쪽에 "조명 박스 연결됨"이 보이면 [예배 전]</li>
         </ol>
         <p class="note">바로가기 만들기: 크롬 바로가기의 대상 끝에 <code>--kiosk --app="file:///C:/예배조명/예배조명.html"</code>를 붙이면 닫기 버튼 없는 전체 화면으로 열립니다. [확인 필요] 노트북 절전·화면 꺼짐은 Windows 전원 설정에서 "안 함"으로 두세요.</p>
+        </div>
       </div>
     </div>
   </div>
@@ -623,7 +634,7 @@ function loadCfg(){
   return freshCfg();
 }
 function freshCfg(){ const d=clone(DEFAULTS); d.scenes=[...d.scenes, ...clone(MA_SCENES)]; return tidy(d) }
-function saveCfg(){ if(ROLE==="remote") return; try{ localStorage.setItem(KEY,JSON.stringify(cfg)) }catch(e){ toast("설정을 저장하지 못했습니다") } }
+function saveCfg(){ if(ROLE==="remote"){ if(ADM) admSave(); return } try{ localStorage.setItem(KEY,JSON.stringify(cfg)) }catch(e){ toast("설정을 저장하지 못했습니다") } }
 let cfg=loadCfg();
 
 /* ================= 기록 ================= */
@@ -641,19 +652,23 @@ let testFx=null, testVals=[], wz=null;
 cfg.fixtures.forEach(f=>out[f.id]=clone(ZERO));
 /* 장면마다 따로 켜지고 꺼진다. on = 켜 둔 장면 id들, P[id] = 0(꺼짐)~1(다 켜짐) 진행값 */
 let on=[], hist=[], pos=null, beforeDark=null, houseOn=false, edit=null;
+let ADM=false;                        // (리모컨) 노트북의 설정을 고치는 중
 let P={}, SW={}, dirty=true;   // SW[id] = 밝기 1↔2로 바뀌는 중인 값
 function sceneObj(id){ return id==="D"?cfg.dark:cfg.scenes.find(x=>x.id===id) }
 function ramp(id,to,sec){ const p=P[id]||(P[id]={v:0,from:0,to:0,t0:0,dur:0}); if(p.to===to&&p.dur) return; p.from=p.v; p.to=to; p.t0=performance.now(); p.dur=Math.max(0,sec)*1000; if(!p.dur) p.v=to; dirty=true }
 function levelOf(id){ if(id==="D"||id===edit) return 1; const w=SW[id]; return (w?w.v:(sceneObj(id)?.level??100))/100 }
 /* 겹치는 조명: 밝기는 더하되 가장 밝은 장면을 넘지 않는다(장면이 바뀔 때 중간에 어두워지지 않음). 색은 밝기 비율로 섞는다 */
 function mix(){
+  /* 객석등(블라인더 1~4)은 blue 같은 색 장면이 켜져 있어도 제 색으로 켜진다 */
+  const hv=P.H?P.H.v:0, hs=new Set(cfg.groups.find(x=>x.name===cfg.house.group)?.fx||[]);
   const src=[];
-  Object.keys(P).forEach(id=>{ const v=P[id].v; if(v<=0) return; if(id==="H"){ const g=cfg.groups.find(x=>x.name===cfg.house.group), st={}; (g?g.fx:[]).forEach(f=>st[f]=Object.assign({dim:cfg.house.level},COLORS["따뜻한 흰색"])); src.push([st,1,v]) } else { const o=sceneObj(id); if(o) src.push([o.state||{},levelOf(id),v]) } });
+  Object.keys(P).forEach(id=>{ const v=P[id].v; if(v<=0) return; if(id==="H") return; { const o=sceneObj(id); if(o) src.push([o.state||{},levelOf(id),v]) } });
   cfg.fixtures.forEach(f=>{
     let sum=0,cap=0; const c={r:0,g:0,b:0,w:0,a:0,uv:0};
     src.forEach(([st,lv,v])=>{ const x=st[f.id]; if(!x||!x.dim) return; const full=x.dim*lv, k=full*v; if(k<=0) return; sum+=k; cap=Math.max(cap,full); for(const n in c) c[n]+=(x[n]||0)*k });
     const o={dim:Math.min(sum,cap)}, old=out[f.id]||ZERO;
     for(const n in c) o[n]= sum>0?c[n]/sum:old[n];
+    if(hv>0&&hs.has(f.id)){ const w=sum>0?hv:1; o.dim=Math.max(o.dim*(1-hv)+Math.max(o.dim,cfg.house.level)*hv,0); for(const n in c) o[n]=o[n]*(1-w)+COLORS["따뜻한 흰색"][n]*w }
     if(prog[f.id]) Object.assign(o,prog[f.id]);
     out[f.id]=o;
   });
@@ -871,7 +886,7 @@ function toggle(id){
   if(!canPlay()) return toast(NOBOX);
   if(id===tapId&&Date.now()-tapAt<500) return; tapId=id; tapAt=Date.now();   // 두 번 눌려 바로 꺼지는 것 막기
   remember(); const sec=fadeSec(id), was=on.includes(id);
-  if(id==="D"){ if(was){ setOn(beforeDark||[],sec); beforeDark=null } else { beforeDark=[...on]; setOn(["D"],sec) } }
+  if(id==="D"){ if(was){ setOn(beforeDark?.on||[],sec); if(beforeDark?.house) setHouse(true,sec); beforeDark=null } else { beforeDark={on:[...on],house:houseOn}; setOn(["D"],sec); if(houseOn) setHouse(false,sec) } }
   else if(was) setOn(on.filter(x=>x!==id),sec);
   else { setOn([...on.filter(x=>x!=="D"),id],sec); pos=id; beforeDark=null }
   log(cfg.practice?"연습":"장면",`${nameOf(id)} ${was?"끄기":"켜기"} (${id==="D"?100:sceneObj(id).level}%, ${sec}초)`);
@@ -890,7 +905,12 @@ function nextId(){ const n=cfg.scenes, i=n.findIndex(x=>x.id===pos); return pos=
 
 /* ================= 봉사자 화면 ================= */
 let boardKey="", dragId=null, dragEnd=0;
+function syncDraft(){
+  if(!sDraft||$("adminModal").style.display!=="flex") return;
+  sDraft.scenes.forEach((d,i)=>{ const x=cfg.scenes.find(q=>q.id===d.id); if(!x) return; ["level","alt"].forEach(k=>{ const el=$("sceneRows").querySelector(`[data-k="${k}"][data-i="${i}"]`); if(el&&el===document.activeElement) return; if(d[k]!==x[k]){ d[k]=x[k]; if(el) el.value=x[k] } }) });
+}
 function drawBoard(){
+  syncDraft();
   const box=$("seq"), key=cfg.scenes.map(x=>x.id+x.name).join("|");
   if(key!==boardKey){
     boardKey=key; dragId=null; box.innerHTML="";
@@ -1009,10 +1029,12 @@ function closeModal(id){ $(id).style.display="none" }
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
 const tick=()=>{ $("clock").textContent=new Date().toTimeString().slice(0,5) }; tick(); setInterval(tick,1000);
 (()=>{ let t=null; const c=$("clock");
-  c.addEventListener("pointerdown",()=>{ t=setTimeout(()=>{ if(ROLE==="remote"){ openPair(true); return } $("pin").value=""; $("pinMsg").textContent=cfg.pin==="0000"?"처음 비밀번호는 0000입니다. 기타 탭에서 바꿔 주세요.":""; openModal("pinModal"); setTimeout(()=>$("pin").focus(),50) },3000) });
+  c.addEventListener("pointerdown",()=>{ t=setTimeout(askPin,3000) });
   ["pointerup","pointerleave","pointercancel"].forEach(e=>c.addEventListener(e,()=>clearTimeout(t)));
 })();
-$("btnPin").onclick=()=>{ if($("pin").value===String(cfg.pin)){ closeModal("pinModal"); openAdmin() } else $("pinMsg").textContent="비밀번호가 다릅니다." };
+function askPin(){ $("pin").value=""; $("pinMsg").textContent=ROLE==="remote"?"노트북에서 쓰는 관리자 비밀번호와 같습니다.":(cfg.pin==="0000"?"처음 비밀번호는 0000입니다. 기타 탭에서 바꿔 주세요.":""); openModal("pinModal"); setTimeout(()=>$("pin").focus(),50) }
+$("btnSet").onclick=askPin; $("btnRepair").onclick=()=>{ closeModal("pinModal"); openPair(true) };
+$("btnPin").onclick=()=>{ if(ROLE==="remote") return admOpen($("pin").value); if($("pin").value===String(cfg.pin)){ closeModal("pinModal"); openAdmin() } else $("pinMsg").textContent="비밀번호가 다릅니다." };
 $("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") $("btnPin").click() });
 
 /* ================= 관리자 ================= */
@@ -1020,12 +1042,12 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id===b.dataset.pane));
 });
-function openAdmin(){ drawLink(); fillBox(); fillScenes(); drawDetail(); drawGroups(); drawFix(); fillEtc(); openModal("adminModal") }
+function openAdmin(){ if(ROLE==="host") admDrop("노트북에서 관리자 화면을 열어서 이 기기의 설정 화면을 닫았습니다"); drawLink(); fillBox(); fillScenes(); drawDetail(); drawGroups(); drawFix(); fillEtc(); openModal("adminModal") }
 $("btnAdminClose").onclick=()=>{
   if(edit!==null){ if(Object.keys(prog).length && !confirm("장면을 아직 저장하지 않았습니다. 바꾼 내용을 버리고 닫을까요?")) return; stopEdit() }
   if(wz) wzEnd(false);
   if(testFx!==null){ testFx=null; drawFix() }
-  closeModal("adminModal"); render();
+  closeModal("adminModal"); if(ADM){ ADM=false; admSend({a:"close"}) } render();
 };
 
 /* 조명 박스 탭 */
@@ -1051,7 +1073,7 @@ function drawSceneRows(){
   const tb=$("sceneRows"); tb.innerHTML="";
   sDraft.scenes.forEach((s,i)=>{
     const tr=document.createElement("tr");
-    tr.innerHTML=`<td>${i+1}</td><td><input data-k="name" data-i="${i}" value="${esc(s.name)}"></td><td><input data-k="level" data-i="${i}" type="number" min="0" max="100" step="5" value="${esc(s.level)}"></td><td><input data-k="alt" data-i="${i}" type="number" min="0" max="100" step="5" value="${esc(s.alt)}"></td><td><input data-k="fade" data-i="${i}" type="number" min="0" step="0.5" value="${esc(s.fade)}"></td>
+    tr.innerHTML=`<td>${i+1}</td><td data-l="장면 이름"><input data-k="name" data-i="${i}" value="${esc(s.name)}"></td><td data-l="밝기(%)"><input data-k="level" data-i="${i}" type="number" min="0" max="100" step="5" value="${esc(s.level)}"></td><td data-l="바꿀 밝기 ⇄(%)"><input data-k="alt" data-i="${i}" type="number" min="0" max="100" step="5" value="${esc(s.alt)}"></td><td data-l="시간(초)"><input data-k="fade" data-i="${i}" type="number" min="0" step="0.5" value="${esc(s.fade)}"></td>
       <td><div class="row8" style="margin:0"><button class="abtn primary" data-light="${i}">조명 편집</button><button class="abtn" data-up="${i}">위로</button><button class="abtn" data-down="${i}">아래로</button><button class="abtn" data-copy="${i}">복사</button><button class="abtn" data-del="${i}">빼기</button></div></td>`;
     tb.appendChild(tr);
   });
@@ -1064,11 +1086,13 @@ function drawSceneRows(){
   tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ if(sDraft.scenes.length<=1) return; if(!confirm(`"${sDraft.scenes[b.dataset.del].name}" 장면을 뺄까요? 조명 값도 함께 지워집니다.`)) return; sDraft.scenes.splice(Number(b.dataset.del),1); commitScenes(); drawSceneRows() });
 }
 $("btnAddScene").onclick=()=>{ sDraft.scenes.push({id:newId(),level:100,alt:30,name:"새 장면",fade:3,state:sceneState([[PARS,50,"흰색"]])}); commitScenes(); drawSceneRows(); startEdit(sDraft.scenes[sDraft.scenes.length-1].id) };
+/* 없어진 장면을 켜진 목록과 기록에서 뺀다 */
+function prune(){ const alive=x=>x==="D"||!!sceneObj(x); on=on.filter(alive); hist.forEach(h=>h.on=h.on.filter(alive)); Object.keys(P).forEach(id=>{ if(id!=="H"&&!alive(id)) delete P[id] }); Object.keys(SW).forEach(id=>{ if(!alive(id)) delete SW[id] }) }
 /* 장면 목록은 고치는 즉시 저장 */
 function commitScenes(){
   sDraft.scenes.forEach(x=>{ x.name=String(x.name).trim()||"이름 없음" });
   cfg.scenes=clone(sDraft.scenes); tidy(cfg);
-  const alive=x=>x==="D"||!!sceneObj(x); on=on.filter(alive); hist.forEach(h=>h.on=h.on.filter(alive)); Object.keys(P).forEach(id=>{ if(id!=="H"&&!alive(id)) delete P[id] });
+  prune();
   dirty=true; saveCfg(); render(); drawDetail();
 }
 function showTab(id){ document.querySelector(`#tabs [data-pane="${id}"]`).click(); const p=$(id); p.scrollTop=0; if(p.parentElement) p.parentElement.scrollTop=0 }
@@ -1079,9 +1103,10 @@ function startEdit(id){
   if(!sceneObj(id)) return;
   commitScenes(); prog={}; $("progWarn").style.display="none"; sel.clear();
   if(!beforeEdit) beforeEdit={on:[...on],house:houseOn};
+  if(ROLE==="remote"){ P={}; admSend({a:"edit",id}) }
   setHouse(false,0.3); setOn([id],0.3); setEdit(id); render(); showTab("pDetail"); drawDetail();
 }
-function stopEdit(){ prog={}; $("progWarn").style.display="none"; setEdit(null); if(beforeEdit){ setOn(beforeEdit.on,0.5); setHouse(beforeEdit.house,0.5); beforeEdit=null } render() }
+function stopEdit(){ if(ADM&&edit!==null){ clearTimeout(admProg._t); admSend({a:"endEdit"}) } prog={}; $("progWarn").style.display="none"; setEdit(null); if(beforeEdit){ setOn(beforeEdit.on,0.5); setHouse(beforeEdit.house,0.5); beforeEdit=null } render() }
 function endEdit(){ stopEdit(); fillScenes(); showTab("pScenes"); drawDetail() }
 $("btnDarkLight").onclick=()=>startEdit("D");
 $("edSave").onclick=()=>{
@@ -1117,7 +1142,7 @@ function drawPreview(){
     const bg=swatch(s,s.dim);
     const m=bg.match(/\d+/g).map(Number), L=(0.299*m[0]+0.587*m[1]+0.114*m[2]);
     b.style.background=bg; b.style.color= L>150?"#15121F":"#F3EEE6"; b.classList.toggle("sel",sel.has(id));
-    b.innerHTML=`${id}<small>${f.kind==="bl"?"블라인더":"LED 파"} ${Math.round(s.dim)}%</small>` });
+    b.innerHTML=`${id}<small>${f.kind==="bl"?"객석등":"LED 파"} ${Math.round(s.dim)}%</small>` });
 }
 function updSel(){ const ids=[...sel].sort((a,b)=>a-b); $("dSel").textContent= ids.length?ids.map(i=>i+"번").join(", "):"없음" }
 function applyEdit(part){
@@ -1125,7 +1150,7 @@ function applyEdit(part){
   if(!sel.size){ toast("먼저 조명을 고르세요"); return }
   if(!canPlay()){ toast("조명 박스가 연결되지 않았습니다. 연습 모드로 미리 볼 수 있습니다",3500) }
   sel.forEach(id=>{ prog[id]=Object.assign(prog[id]||{},part) });
-  dirty=true; $("progWarn").style.display="block"; drawPreview();
+  dirty=true; if(ADM) admProg(); $("progWarn").textContent="장면 편집 중입니다. [저장하고 끝내기]를 눌러야 저장됩니다."; $("progWarn").style.display="block"; drawPreview();
 }
 function syncColorInputs(){ document.querySelectorAll("[data-c]").forEach(el=>{ el.value=editColor[el.dataset.c]; $("v_"+el.dataset.c).textContent=editColor[el.dataset.c] }) }
 document.querySelectorAll("[data-c]").forEach(el=>{ el.oninput=()=>{ editColor[el.dataset.c]=Number(el.value); $("v_"+el.dataset.c).textContent=el.value; applyEdit({[el.dataset.c]:Number(el.value)}) } });
@@ -1150,7 +1175,7 @@ function drawGroups(){
   tb.querySelectorAll("[data-delg]").forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.delg), g=cfg.groups[i]; if(!confirm(`"${g.name}" 그룹을 지울까요? 장면의 조명 값은 그대로 남습니다.`)) return; cfg.groups.splice(i,1); if(cfg.house.group===g.name&&cfg.groups[0]) cfg.house.group=cfg.groups[0].name; saveCfg(); drawGroups(); drawDetail() });
 }
 function openGroupEditor(idx){ gEdit= idx===null?{idx:null,name:"새 그룹",fx:new Set()}:{idx,name:cfg.groups[idx].name,fx:new Set(cfg.groups[idx].fx)}; $("grpEditor").style.display="block"; $("gName").value=gEdit.name; drawFxGrid($("gFx"),gEdit.fx) }
-function drawFxGrid(el,set){ el.innerHTML=""; cfg.fixtures.forEach(f=>{ const b=document.createElement("button"); b.type="button"; b.className="fx"+(set.has(f.id)?" on":""); b.innerHTML=`${f.id}번<small>${f.kind==="bl"?"블라인더":"LED 파"} ${f.addr}${f.guess?"?":""}</small>`; b.onclick=()=>{ set.has(f.id)?set.delete(f.id):set.add(f.id); b.classList.toggle("on") }; el.appendChild(b) }) }
+function drawFxGrid(el,set){ el.innerHTML=""; cfg.fixtures.forEach(f=>{ const b=document.createElement("button"); b.type="button"; b.className="fx"+(set.has(f.id)?" on":""); b.innerHTML=`${f.id}번<small>${f.kind==="bl"?"객석등":"LED 파"} ${f.addr}${f.guess?"?":""}</small>`; b.onclick=()=>{ set.has(f.id)?set.delete(f.id):set.add(f.id); b.classList.toggle("on") }; el.appendChild(b) }) }
 $("btnGrpNew").onclick=()=>openGroupEditor(null);
 $("gCancel").onclick=()=>{ $("grpEditor").style.display="none"; gEdit=null };
 $("gAllPar").onclick=()=>{ PARS.forEach(i=>gEdit.fx.add(i)); drawFxGrid($("gFx"),gEdit.fx) };
@@ -1169,9 +1194,9 @@ $("gSave").onclick=()=>{
 /* 조명·채널 탭 */
 function drawFix(){
   const el=$("fxAddr"); el.innerHTML="";
-  cfg.fixtures.forEach(f=>{ const d=document.createElement("div"); d.className="fx"; d.innerHTML=`${f.id}번<small>${f.kind==="bl"?"블라인더":"LED 파"}</small><input type="number" min="1" max="512" value="${f.addr}" style="margin-top:4px;padding:4px;font-size:14px;text-align:center">`; d.querySelector("input").onchange=e=>{ f.addr=Math.max(1,Math.min(512,Number(e.target.value)||1)); f.guess=false; saveCfg(); log("설정",`${f.id}번 시작 주소 ${f.addr}`) }; el.appendChild(d) });
+  cfg.fixtures.forEach(f=>{ const d=document.createElement("div"); d.className="fx"; d.innerHTML=`${f.id}번<small>${f.kind==="bl"?"객석등":"LED 파"}</small><input type="number" min="1" max="512" value="${f.addr}" style="margin-top:4px;padding:4px;font-size:14px;text-align:center">`; d.querySelector("input").onchange=e=>{ f.addr=Math.max(1,Math.min(512,Number(e.target.value)||1)); f.guess=false; saveCfg(); log("설정",`${f.id}번 시작 주소 ${f.addr}`) }; el.appendChild(d) });
   drawMap("bl","mapBl"); drawMap("par","mapPar");
-  $("tFx").innerHTML=cfg.fixtures.map(f=>`<option value="${f.id}">${f.id}번 ${f.kind==="bl"?"블라인더":"LED 파"} (주소 ${f.addr})</option>`).join("");
+  $("tFx").innerHTML=cfg.fixtures.map(f=>`<option value="${f.id}">${f.id}번 ${f.kind==="bl"?"객석등":"LED 파"} (주소 ${f.addr})</option>`).join("");
   drawTest();
 }
 function drawMap(kind,tbId){
@@ -1262,7 +1287,7 @@ function hostStart(){
   p.on("connection",c=>{
     c.on("open",()=>{ LINK.conns.add(c); log("리모컨",`리모컨 기기가 연결됐습니다 (지금 ${LINK.conns.size}대)`); try{ c.send(snapshot()) }catch(e){} drawLink() });
     c.on("data",d=>onRemoteMsg(c,d));
-    const gone=()=>{ if(LINK.conns.delete(c)){ log("리모컨",`리모컨 기기 연결이 끊겼습니다 (남은 기기 ${LINK.conns.size}대)`); drawLink() } };
+    const gone=()=>{ if(adm===c){ admEndEdit(); adm=null } if(LINK.conns.delete(c)){ log("리모컨",`리모컨 기기 연결이 끊겼습니다 (남은 기기 ${LINK.conns.size}대)`); drawLink() } };
     c.on("close",gone); c.on("error",gone);
   });
   p.on("disconnected",()=>{ if(LINK.peer!==p) return; LINK.ok=false; drawLink(); setTimeout(()=>{ if(LINK.peer===p&&!p.destroyed){ try{ p.reconnect() }catch(e){ again(3000) } } },3000) });
@@ -1273,8 +1298,53 @@ function hostStart(){
     else if(["network","server-error","socket-error","socket-closed","browser-incompatible"].includes(e.type)){ LINK.ok=false; LINK.err="인터넷 연결을 확인하세요. 자동으로 다시 시도합니다"; drawLink(); again(8000) }
   });
 }
+/* 휴대폰·아이패드에서 설정 고치기. 비밀번호는 노트북이 확인하고, 한 번에 한 기기만 */
+let adm=null, admAt=0, admEditing=false, pinFail=0, pinLock=0;
+const reply=(c,m)=>{ try{ c.send(m) }catch(e){} };
+const num=(v,lo,hi,d)=>{ v=Number(v); return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):d };
+const text=(v,n,d="")=>String(v??d).slice(0,n);
+function cleanState(st){ const o={}; cfg.fixtures.forEach(f=>{ const x=st&&st[f.id]; if(x&&typeof x==="object"){ o[f.id]={}; KEYS.forEach(k=>o[f.id][k]=num(x[k],0,100,0)) } }); return o }
+function admPayload(){ return {scenes:cfg.scenes,dark:cfg.dark,groups:cfg.groups,house:cfg.house,endFade:cfg.endFade,service:cfg.service,contact:cfg.contact||"",fixtures:cfg.fixtures} }
+function admEndEdit(){ if(!admEditing) return; admEditing=false; prog={}; edit=null; dirty=true; $("progWarn").style.display="none"; if(beforeEdit){ setOn(beforeEdit.on,0.5); setHouse(beforeEdit.house,0.5); beforeEdit=null } render() }
+function admDrop(why){ if(!adm) return; admEndEdit(); reply(adm,{t:"admNo",msg:why}); adm=null; log("리모컨","설정 화면 닫힘") }
+setInterval(()=>{ if(adm&&Date.now()-admAt>30000) admDrop("한동안 응답이 없어 설정 화면을 닫았습니다. 다시 들어가 주세요") },3000);
+function onAdm(c,d){
+  if(d.a==="open"){
+    if(Date.now()<pinLock) return reply(c,{t:"admNo",msg:"비밀번호를 여러 번 틀려 1분 동안 잠겼습니다"});
+    if(String(d.pin)!==String(cfg.pin)){ if(++pinFail>=5){ pinFail=0; pinLock=Date.now()+60000 } log("리모컨","관리자 비밀번호 틀림"); return reply(c,{t:"admNo",msg:"비밀번호가 다릅니다"}) }
+    pinFail=0;
+    if($("adminModal").style.display==="flex") return reply(c,{t:"admNo",msg:"노트북에서 관리자 화면이 열려 있습니다. 먼저 닫아 주세요"});
+    if(adm&&adm!==c) admDrop("다른 기기에서 설정 화면을 열었습니다");
+    adm=c; admAt=Date.now(); log("리모컨","리모컨에서 설정 화면을 열었습니다"); return reply(c,{t:"adm",cfg:admPayload()});
+  }
+  if(adm!==c) return d.a==="close"?null:reply(c,{t:"admNo",msg:"설정 화면이 닫혔습니다. 다시 들어가 주세요"});
+  admAt=Date.now();
+  if(d.a==="close"){ admEndEdit(); adm=null; return }
+  if(d.a==="save"){
+    const n=d.cfg||{}; if(!Array.isArray(n.scenes)||!n.scenes.length) return reply(c,{t:"admNo",msg:"저장할 내용이 잘못됐습니다"});
+    const old=Object.fromEntries(cfg.scenes.map(x=>[x.id,x]));
+    cfg.scenes=n.scenes.slice(0,60).map(x=>({id:text(x.id,40)||newId(),name:text(x.name,40).trim()||"이름 없음",fade:num(x.fade,0,600,2),level:num(x.level,0,100,100),alt:num(x.alt,0,100,30),state:cleanState(x.state)}));
+    if(n.dark) cfg.dark=Object.assign({},cfg.dark,{name:text(n.dark.name,40)||"영상·암전",fade:num(n.dark.fade,0,600,2),on:n.dark.on!==false,state:cleanState(n.dark.state)});
+    if(Array.isArray(n.groups)) cfg.groups=n.groups.slice(0,60).map(g=>Object.assign({name:text(g.name,40)||"그룹",fx:(Array.isArray(g.fx)?g.fx:[]).map(Number).filter(id=>cfg.fixtures.some(f=>f.id===id)),locked:!!g.locked},g.origin?{origin:text(g.origin,10)}:{}));
+    if(n.house) cfg.house={group:text(n.house.group,40),level:num(n.house.level,0,100,100)};
+    cfg.endFade=num(n.endFade,0,600,3); cfg.service=text(n.service,40)||"예배 조명"; cfg.contact=text(n.contact,120);
+    tidy(cfg); prune(); dirty=true; saveCfg(); render(); return reply(c,{t:"admOk",n:d.n});
+  }
+  if(d.a==="edit"&&sceneObj(d.id)){ if(!beforeEdit) beforeEdit={on:[...on],house:houseOn}; admEditing=true; prog={}; edit=d.id; setHouse(false,0.3); setOn([d.id],0.3); dirty=true; $("progWarn").textContent=`휴대폰·아이패드에서 "${nameOf(d.id)}" 장면을 편집하는 중입니다`; $("progWarn").style.display="block"; render(); return }
+  if(d.a==="prog"&&admEditing){ const o={}; cfg.fixtures.forEach(f=>{ const x=d.prog&&d.prog[f.id]; if(x){ o[f.id]={}; KEYS.forEach(k=>{ if(x[k]!==undefined) o[f.id][k]=num(x[k],0,100,0) }) } }); prog=o; dirty=true; return }
+  if(d.a==="endEdit") admEndEdit();
+}
+/* 휴대폰·아이패드 쪽 */
+let admN=0, admWait=null;
+function admSend(m){ if(LINK.ok&&LINK.conn){ try{ LINK.conn.send(Object.assign({t:"adm"},m)) }catch(e){ toast("노트북으로 보내지 못했습니다",4000) } } }
+function admOpen(pin){ if(!LINK.ok||!LINK.conn){ $("pinMsg").textContent="노트북과 연결되지 않았습니다. 연결된 뒤에 다시 눌러 주세요."; return } $("pinMsg").textContent="확인하는 중"; admSend({a:"open",pin}) }
+function admSave(){ admSave._at=Date.now(); admSend({a:"save",n:++admN,cfg:admPayload()}); clearTimeout(admWait); admWait=setTimeout(()=>toast("노트북에 저장됐는지 확인하지 못했습니다. 연결을 확인하고 다시 저장해 주세요",6000),5000) }
+function admProg(){ const now=Date.now(); clearTimeout(admProg._t); if(now-(admProg._at||0)>80){ admProg._at=now; admSend({a:"prog",prog}) } else admProg._t=setTimeout(admProg,90) }
+function admClose(msg){ if(!ADM) return; ADM=false; clearTimeout(admWait); clearTimeout(admProg._t); prog={}; beforeEdit=null; setEdit(null); $("progWarn").style.display="none"; closeModal("adminModal"); closeModal("pinModal"); toast(msg,6000); render() }
+setInterval(()=>{ if(ADM) admSend({a:"ping"}) },4000);
 function onRemoteMsg(c,d){
   if(!d||typeof d!=="object") return;
+  if(d.t==="adm") return onAdm(c,d);
   if(d.t==="hello"){ try{ c.send(snapshot()) }catch(e){} return }
   if(d.t!=="act"||!Object.prototype.hasOwnProperty.call(ACTS,d.a)) return;
   const label={toggle:"장면 켜기·끄기",swap:"밝기 바꾸기",next:"다음",back:"되돌리기",house:"객석등",end:"예배 끝내기"}[d.a];
@@ -1301,7 +1371,7 @@ function remoteStart(){
     const c=p.connect(peerId(code),{reliable:true}); LINK.conn=c;
     c.on("open",()=>{ if(LINK.conn!==c) return; LINK.ok=true; LINK.tried=true; LINK.err=""; LINK.last=Date.now(); try{ c.send({t:"hello"}) }catch(e){} drawLink() });
     c.on("data",d=>{ if(LINK.conn===c) onHostMsg(d) });
-    const gone=()=>{ if(LINK.conn!==c) return; LINK.conn=null; LINK.ok=false; LINK.tried=true; drawLink(); remoteRetry(3000) };
+    const gone=()=>{ if(LINK.conn!==c) return; LINK.conn=null; LINK.ok=false; admClose("노트북과 연결이 끊겨 설정 화면을 닫았습니다. 저장하지 않은 내용은 사라졌습니다"); LINK.tried=true; drawLink(); remoteRetry(3000) };
     c.on("close",gone); c.on("error",gone);
     setTimeout(()=>{ if(LINK.conn===c&&!LINK.ok){ LINK.tried=true; LINK.err="노트북을 찾지 못했습니다"; drawLink(); remoteRetry(2000) } },9000);
   });
@@ -1318,11 +1388,19 @@ function onHostMsg(d){
   LINK.last=Date.now();
   if(d.t==="bye"){ LINK.err="노트북의 예배 조명 화면이 닫혔습니다"; const c=LINK.conn; LINK.conn=null; LINK.ok=false; LINK.tried=true; try{ c&&c.close() }catch(e){} drawLink(); remoteRetry(3000); return }
   if(d.t==="ack"){ if(d.msg) toast(String(d.msg),3000); return }
+  if(d.t==="adm"){ cfg=Object.assign({},cfg,d.cfg,{pin:"",linkCode:""}); tidy(cfg); ADM=true; closeModal("pinModal"); openAdmin(); showTab("pScenes"); return }
+  if(d.t==="admNo"){ if(ADM) admClose(String(d.msg)); else $("pinMsg").textContent=String(d.msg); return }
+  if(d.t==="admOk"){ if(d.n===admN) clearTimeout(admWait); return }
   if(d.t!=="state") return;
   const s=d; LINK.state={play:!!s.play, box:String(s.box), practice:!!s.practice};
-  cfg.service=String(s.svc||""); cfg.contact=String(s.contact||""); cfg.practice=!!s.practice;
+  cfg.practice=!!s.practice; if(!ADM){ cfg.service=String(s.svc||""); cfg.contact=String(s.contact||"") }
   if(s.v!==2){ LINK.state.play=false; toast("노트북과 이 기기의 버전이 다릅니다. 두 기기 모두 화면을 새로 고치세요",6000); render(); drawLink(); return }
   const held=dragId!==null||Date.now()-dragEnd<700, old={}, oldA={}; if(held) cfg.scenes.forEach(x=>{ old[x.id]=x.level; oldA[x.id]=x.alt });   // 바를 잡고 있는 동안은 손의 값을 따른다
+  if(ADM){   // 설정을 고치는 동안 목록은 이 기기의 것을 쓰고, 밝기만 따라간다
+    if(!held) (Array.isArray(s.scenes)?s.scenes:[]).forEach(x=>{ const q=x&&cfg.scenes.find(z=>z.id===x.id); if(q&&Date.now()-(admSave._at||0)>2500){ q.level=num(x.level,0,100,q.level); q.alt=num(x.alt,0,100,q.alt) } });
+    if(edit===null){ on=(Array.isArray(s.on)?s.on:[]).filter(x=>sceneObj(x)); houseOn=!!s.house }
+    render(); drawLink(); return;
+  }
   cfg.scenes=(Array.isArray(s.scenes)?s.scenes:[]).slice(0,60).filter(x=>x&&typeof x.id==="string").map(x=>({id:x.id,name:String(x.name),level:old[x.id]??Math.max(0,Math.min(100,Number(x.level)||0)),alt:oldA[x.id]??Math.max(0,Math.min(100,Number(x.alt)||0))}));
   cfg.dark={name:String(s.dark&&s.dark.name||"영상·암전"), on:!!(s.dark&&s.dark.on)};
   const ids=l=>(Array.isArray(l)?l:[]).filter(x=>sceneObj(x));
